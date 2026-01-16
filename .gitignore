@@ -1,0 +1,104 @@
+# ============================================
+# Laravel 기본
+# ============================================
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/vendor
+.env
+.env.backup
+.env.production
+.env.*
+!.env.example
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+auth.json
+npm-debug.log
+yarn-error.log
+
+# ============================================
+# IDE 및 에디터
+# ============================================
+/.fleet
+/.idea
+/.vscode
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.history/
+.cursor/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+*.code-workspace
+*.iml
+*.iws
+*.ipr
+
+# ============================================
+# 런타임 생성 데이터 (프로젝트 특화)
+# ============================================
+# 템플릿 파일 (사용자가 생성하는 데이터)
+/storage/app/templates/*.json
+!/storage/app/templates/.gitkeep
+
+# 로그 파일
+/storage/logs/*.log
+!/storage/logs/.gitkeep
+
+# 캐시 파일들
+/storage/framework/cache/*
+!/storage/framework/cache/.gitkeep
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitkeep
+/storage/framework/views/*
+!/storage/framework/views/.gitkeep
+/storage/framework/testing/*
+!/storage/framework/testing/.gitkeep
+
+# ============================================
+# 빌드 및 컴파일
+# ============================================
+/public/build
+/public/mix-manifest.json
+/public/hot
+
+# ============================================
+# 테스트 및 임시 파일
+# ============================================
+.phpunit.result.cache
+/.phpunit.cache
+/coverage
+*.tmp
+*.temp
+*.cache
+/tmp/
+/temp/
+
+# ============================================
+# OS 파일
+# ============================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.directory
+.Trash-*
+
+# ============================================
+# 백업 파일
+# ============================================
+*.bak
+*.backup
+*.old
