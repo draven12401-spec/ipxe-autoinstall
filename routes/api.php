@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 // Kickstart Template API Group 
 Route::prefix('kickstart')->group(function () {
     Route::get('templates', [TemplateController::class, 'handlerGet']);
-    Route::post('templates', [TemplateController::class, 'handlerPost']);
+    Route::post('templates', [TemplateController::class, 'handlerSaveTemplate']);
     Route::post('templates/render', [TemplateController::class, 'handlerRender']);
     Route::delete('templates', [TemplateController::class, 'handlerDelete']);
     

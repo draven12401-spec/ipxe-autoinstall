@@ -66,45 +66,22 @@ final class TemplateDto {
     }
 
     // Domain Object -> JSON Array (Server -> Client)
+    // Full 방식: 모든 필드를 명시적으로 포함 (null 포함)
     public function toArray(): array {
-        $result = [
+        return [
             'templateId' => $this->templateId,
             'name' => $this->name,
             'tag' => $this->tag,
+            'createdAt' => $this->createdAt,
+            'modifiedAt' => $this->modifiedAt,
+            'hostname' => $this->hostname,
+            'partitions' => $this->partitions !== null
+                ? array_map(fn($partition) => $partition->toArray(), $this->partitions)
+                : [],
+            'packages' => $this->packages?->toArray(),
+            'network' => $this->network?->toArray(),
+            'rootPwd' => $this->rootPwd,
         ];
-
-        if ($this->createdAt !== null) {
-            $result['createdAt'] = $this->createdAt;
-        }
-
-        if ($this->modifiedAt !== null) {
-            $result['modifiedAt'] = $this->modifiedAt;
-        }
-
-        if ($this->hostname !== null) {
-            $result['hostname'] = $this->hostname;
-        }
-
-        if ($this->partitions !== null) {
-            $result['partitions'] = array_map(
-                fn($partition) => $partition->toArray(),
-                $this->partitions
-            );
-        }
-
-        if ($this->packages !== null) {
-            $result['packages'] = $this->packages->toArray();
-        }
-
-        if ($this->network !== null) {
-            $result['network'] = $this->network->toArray();
-        }
-
-        if ($this->rootPwd !== null) {
-            $result['rootPwd'] = $this->rootPwd;
-        }
-
-        return $result;
     }
 
     // helper method for __construct() (Immutable)

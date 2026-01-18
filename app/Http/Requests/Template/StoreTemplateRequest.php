@@ -15,6 +15,9 @@ class StoreTemplateRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // 서버에서 관리하는 필드 (수정 시 클라이언트가 전달)
+            'templateId' => ['nullable', 'string'],
+
             // 클라이언트 입력 필드
             'name' => ['required', 'string', 'max:255'],
             'tag' => ['required', 'string', 'in:db,web,app'],
@@ -23,6 +26,7 @@ class StoreTemplateRequest extends FormRequest
 
             // partitions 배열
             'partitions' => ['nullable', 'array'],
+            'partitions.*.partitionId' => ['nullable', 'string'], // 수정 시 기존 ID 유지
             'partitions.*.onDisk' => ['required', 'string', 'in:__OS_DISK__,__DATA_DISK__'],
             'partitions.*.mountPoint' => ['required', 'string'],
             'partitions.*.size' => ['required', 'integer', 'min:0'],
@@ -37,8 +41,7 @@ class StoreTemplateRequest extends FormRequest
             // network (추후 구현 예정)
             'network' => ['nullable', 'array'],
 
-            // 주의: templateId, createdAt, modifiedAt, partitionId는 서버에서 관리하는 필드이므로
-            // 클라이언트가 입력하지 않습니다. 서버에서 자동으로 설정됩니다.
+            // 주의: createdAt, modifiedAt은 서버에서 자동 설정됩니다.
         ];
     }
 

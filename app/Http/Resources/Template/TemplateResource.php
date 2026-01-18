@@ -13,50 +13,29 @@ class TemplateResource extends JsonResource
      * @param  \Illuminate\Http\Request  $request
      * @return array
      */
+    /**
+     * Full 방식: 모든 필드를 명시적으로 포함 (null 포함)
+     * rootPwd는 보안상 값 대신 존재 여부만 표시
+     */
     public function toArray($request): array
     {
         /** @var TemplateDto $templateDto */
         $templateDto = $this->resource;
 
-        $result = [
+        return [
             'templateId' => $templateDto->templateId,
             'name' => $templateDto->name,
             'tag' => $templateDto->tag,
+            'createdAt' => $templateDto->createdAt,
+            'modifiedAt' => $templateDto->modifiedAt,
+            'hostname' => $templateDto->hostname,
+            'partitions' => $templateDto->partitions !== null
+                ? array_map(fn($partition) => $partition->toArray(), $templateDto->partitions)
+                : [],
+            'packages' => $templateDto->packages?->toArray(),
+            'network' => $templateDto->network?->toArray(),
+            'hasRootPwd' => $templateDto->rootPwd !== null,  // 보안상 값 대신 존재 여부만
         ];
-
-        if ($templateDto->createdAt !== null) {
-            $result['createdAt'] = $templateDto->createdAt;
-        }
-
-        if ($templateDto->modifiedAt !== null) {
-            $result['modifiedAt'] = $templateDto->modifiedAt;
-        }
-
-        if ($templateDto->hostname !== null) {
-            $result['hostname'] = $templateDto->hostname;
-        }
-
-        if ($templateDto->partitions !== null) {
-            $result['partitions'] = array_map(
-                fn($partition) => $partition->toArray(),
-                $templateDto->partitions
-            );
-        }
-
-        if ($templateDto->packages !== null) {
-            $result['packages'] = $templateDto->packages->toArray();
-        }
-
-        if ($templateDto->network !== null) {
-            $result['network'] = $templateDto->network->toArray();
-        }
-
-        // rootPwd는 보안상 제외 (필요시 주석 해제)
-        // if ($templateDto->rootPwd !== null) {
-        //     $result['rootPwd'] = $templateDto->rootPwd;
-        // }
-
-        return $result;
     }
 }
 

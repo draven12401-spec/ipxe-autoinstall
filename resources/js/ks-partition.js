@@ -71,20 +71,208 @@ document.addEventListener('DOMContentLoaded', async function() {
 });
 
 // ============================================
+// DTO Conversion Functions (Backend ↔ Frontend)
+// ============================================
+
+/**
+ * UI State → Backend DTO 변환
+ * 
+ * 프론트엔드의 중첩 구조를 백엔드 DTO의 flat 배열로 변환
+ */
+function convertStateToDto(templateName, templateTag, templateId = null) {
+    const partitions = [];
+    
+    // 1. OS 디스크 - Standard 파티션 (vgId가 없는 것들)
+    state.osPartitions.filter(p => !p.vgId).forEach(part => {
+        partitions.push({
+            partitionId: part.partitionId || null,  // 기존 partitionId 유지
+            onDisk: '__OS_DISK__',
+            mountPoint: part.mount,
+            size: part.grow ? 0 : part.size,
+            isGrow: part.grow,
+            fileSystem: part.fs === 'efi' ? 'xfs' : part.fs,  // efi는 xfs로 매핑
+            vgName: null,
+            lvName: null,
+        });
+    });
+    
+    // 2. OS 디스크 - LVM (VG별로 처리)
+    getVgsForDisk('os').forEach(vg => {
+        vg.lvs.forEach(lv => {
+            partitions.push({
+                partitionId: lv.partitionId || null,  // 기존 partitionId 유지
+                onDisk: '__OS_DISK__',
+                mountPoint: lv.mount,
+                size: lv.grow ? 0 : lv.size,
+                isGrow: lv.grow,
+                fileSystem: lv.fs,
+                vgName: vg.name,
+                lvName: lv.name,
+            });
+        });
+    });
+    
+    // 3. Data 디스크 활성화된 경우만
+    if (state.dataEnabled) {
+        // Data 디스크 - Standard 파티션
+        state.dataPartitions.filter(p => !p.vgId).forEach(part => {
+            partitions.push({
+                partitionId: part.partitionId || null,  // 기존 partitionId 유지
+                onDisk: '__DATA_DISK__',
+                mountPoint: part.mount,
+                size: part.grow ? 0 : part.size,
+                isGrow: part.grow,
+                fileSystem: part.fs,
+                vgName: null,
+                lvName: null,
+            });
+        });
+        
+        // Data 디스크 - LVM
+        getVgsForDisk('data').forEach(vg => {
+            vg.lvs.forEach(lv => {
+                partitions.push({
+                    partitionId: lv.partitionId || null,  // 기존 partitionId 유지
+                    onDisk: '__DATA_DISK__',
+                    mountPoint: lv.mount,
+                    size: lv.grow ? 0 : lv.size,
+                    isGrow: lv.grow,
+                    fileSystem: lv.fs,
+                    vgName: vg.name,
+                    lvName: lv.name,
+                });
+            });
+        });
+    }
+    
+    return {
+        templateId: templateId,  // 수정 시 기존 templateId 전달 (null이면 신규)
+        name: templateName,
+        tag: templateTag,  // type → tag
+        partitions: partitions,
+        // kickstartCode는 서버에서 생성하므로 전송하지 않음
+    };
+}
+
+/**
+ * Backend DTO → UI State 변환
+ * 
+ * 백엔드 DTO의 flat 배열을 프론트엔드의 중첩 구조로 역변환
+ */
+function convertDtoToState(dto) {
+    const volumeGroups = [];
+    const osPartitions = [];
+    const dataPartitions = [];
+    let dataEnabled = false;
+    
+    // VG 이름으로 그룹화하기 위한 맵
+    const vgMap = new Map();  // vgName+disk → { vg 객체 }
+    
+    if (!dto.partitions || !Array.isArray(dto.partitions)) {
+        return { volumeGroups, osPartitions, dataPartitions, dataEnabled };
+    }
+    
+    dto.partitions.forEach((part, index) => {
+        const isOsDisk = part.onDisk === '__OS_DISK__';
+        const diskType = isOsDisk ? 'os' : 'data';
+        
+        if (!isOsDisk) {
+            dataEnabled = true;
+        }
+        
+        // LVM 파티션인 경우 (vgName이 있음)
+        if (part.vgName) {
+            const vgKey = `${part.vgName}-${diskType}`;
+            
+            if (!vgMap.has(vgKey)) {
+                const newVg = {
+                    id: `vg-${part.vgName}-${Date.now()}-${index}`,
+                    name: part.vgName,
+                    disk: diskType,
+                    lvs: []
+                };
+                vgMap.set(vgKey, newVg);
+                volumeGroups.push(newVg);
+            }
+            
+            const vg = vgMap.get(vgKey);
+            vg.lvs.push({
+                id: `lv-${part.lvName || 'unknown'}-${Date.now()}-${index}`,
+                partitionId: part.partitionId || null,  // 백엔드 partitionId 보존
+                name: part.lvName || 'unknown',
+                mount: part.mountPoint,
+                fs: part.fileSystem,
+                size: part.isGrow ? 0 : part.size,
+                grow: part.isGrow,
+            });
+        }
+        // Standard 파티션인 경우
+        else {
+            const partObj = {
+                id: `part-${index}-${Date.now()}`,
+                partitionId: part.partitionId || null,  // 백엔드 partitionId 보존
+                mount: part.mountPoint,
+                fs: part.fileSystem,
+                size: part.isGrow ? 0 : part.size,
+                type: isRequiredPartition(part.mountPoint) ? 'required' : 'standard',
+                locked: isRequiredPartition(part.mountPoint),
+                grow: part.isGrow,
+                vgId: null,
+            };
+            
+            if (isOsDisk) {
+                osPartitions.push(partObj);
+            } else {
+                dataPartitions.push(partObj);
+            }
+        }
+    });
+    
+    return { volumeGroups, osPartitions, dataPartitions, dataEnabled };
+}
+
+/**
+ * 필수 파티션 여부 확인 (잠금 처리용)
+ */
+function isRequiredPartition(mountPoint) {
+    return ['/boot', '/boot/efi'].includes(mountPoint);
+}
+
+/**
+ * 서버 응답(TemplateResource)을 로컬 템플릿 객체로 변환
+ */
+function convertServerResponseToTemplate(serverData) {
+    const stateData = convertDtoToState(serverData);
+    
+    return {
+        id: serverData.name,  // UI 식별자 (name 사용)
+        templateId: serverData.templateId || null,  // 백엔드 시퀀스 ID (수정 시 필수)
+        name: serverData.name,
+        type: serverData.tag,  // tag → type (UI용)
+        createdAt: serverData.createdAt || new Date().toISOString().slice(0, 16).replace('T', ' '),
+        modifiedAt: serverData.modifiedAt || new Date().toISOString().slice(0, 16).replace('T', ' '),
+        volumeGroups: stateData.volumeGroups,
+        osPartitions: stateData.osPartitions,
+        dataEnabled: stateData.dataEnabled,
+        dataPartitions: stateData.dataPartitions,
+    };
+}
+
+// ============================================
 // API Functions
 // ============================================
 async function loadTemplatesFromServer() {
     try {
         const response = await fetch(API_URL);
         if (response.ok) {
-            const data = await response.json();
-            if (Array.isArray(data) && data.length > 0) {
-                // id 필드가 없으면 name을 id로 사용 (기존 템플릿 호환)
-                templates = data.map(tpl => ({
-                    ...tpl,
-                    id: tpl.id || tpl.name
-                }));
-                // 첫 번째 템플릿을 선택 (템플릿이 로드된 후에만)
+            const result = await response.json();
+            
+            // 서버 응답 형식 처리 (data 배열 또는 직접 배열)
+            const dataArray = result.data || result;
+            
+            if (Array.isArray(dataArray) && dataArray.length > 0) {
+                // 서버 DTO → 로컬 UI 구조로 변환
+                templates = dataArray.map(dto => convertServerResponseToTemplate(dto));
                 currentTemplateId = templates[0].id;
             } else {
                 templates = [];
@@ -102,17 +290,31 @@ async function loadTemplatesFromServer() {
     }
 }
 
-async function saveTemplateToServer(template) {
+async function saveTemplateToServer(templateName, templateTag, templateId = null) {
     try {
+        // UI State → Backend DTO 변환 (templateId 포함)
+        const dto = convertStateToDto(templateName, templateTag, templateId);
+        
+        console.log('Sending DTO to server:', dto);
+        
         const response = await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(template)
+            body: JSON.stringify(dto)
         });
-        return response.ok;
+        
+        if (response.ok) {
+            const result = await response.json();
+            console.log('Server response:', result);
+            return { success: true, data: result };
+        } else {
+            const errorData = await response.json().catch(() => ({}));
+            console.error('Server error:', errorData);
+            return { success: false, error: errorData };
+        }
     } catch (error) {
         console.error('템플릿 저장 실패:', error);
-        return false;
+        return { success: false, error: error.message };
     }
 }
 
@@ -331,27 +533,45 @@ function createNewTemplate() {
         { id: 'boot-' + Date.now(), mount: '/boot', fs: 'xfs', size: 1024, type: 'required', locked: true, grow: false, vgId: null }
     ];
     
+    // Load default data into state first (서버 저장 전에 state 설정)
+    state.volumeGroups = JSON.parse(JSON.stringify(defaultVolumeGroups));
+    state.osPartitions = JSON.parse(JSON.stringify(defaultOsPartitions));
+    state.dataEnabled = false;
+    state.dataPartitions = [];
+    
+    // 로컬 템플릿 객체 생성 (UI용)
     const newTemplate = {
-        id: name,  // id = name (파일명과 동일)
+        id: name,
+        templateId: null,  // 서버에서 할당 받을 ID
         name: name,
         type: type,
         createdAt: timestamp,
         modifiedAt: timestamp,
-        // Include partition data
         volumeGroups: defaultVolumeGroups,
         osPartitions: defaultOsPartitions,
         dataEnabled: false,
         dataPartitions: [],
-        kickstartCode: ''  // 저장 시 생성됨
     };
     
-    templates.unshift(newTemplate); // Add to beginning
+    templates.unshift(newTemplate);
     currentTemplateId = newTemplate.id;
     
-    // 서버에 저장 (새 템플릿 생성)
-    saveTemplateToServer(newTemplate).then(success => {
-        if (success) {
+    // 서버에 저장 (DTO 형식으로 변환하여 전송) - 새 템플릿이므로 templateId는 null
+    saveTemplateToServer(name, type, null).then(result => {
+        if (result.success) {
+            // 서버 응답에서 templateId 업데이트
+            const serverTemplate = result.data?.data?.template || result.data?.template;
+            if (serverTemplate) {
+                newTemplate.templateId = serverTemplate.templateId;
+                newTemplate.name = serverTemplate.name;
+                newTemplate.id = serverTemplate.name;
+                currentTemplateId = serverTemplate.name;
+                console.log('New template created with templateId:', serverTemplate.templateId);
+            }
+            
             showToast('✅ 새 템플릿이 생성되었습니다');
+            renderTemplateList();
+            
             // PXE 메뉴 업데이트
             setTimeout(() => {
                 updatePxeMenu().then(menuUpdated => {
@@ -362,14 +582,10 @@ function createNewTemplate() {
                     }
                 });
             }, 500);
+        } else {
+            showToast('⚠️ 서버 저장 실패: ' + (result.error?.message || '알 수 없는 오류'));
         }
     });
-    
-    // Load the new template's data into state
-    state.volumeGroups = JSON.parse(JSON.stringify(newTemplate.volumeGroups));
-    state.osPartitions = JSON.parse(JSON.stringify(newTemplate.osPartitions));
-    state.dataEnabled = newTemplate.dataEnabled;
-    state.dataPartitions = JSON.parse(JSON.stringify(newTemplate.dataPartitions));
     
     // Update data disk toggle
     const toggle = document.getElementById('useDataDisk');
@@ -1451,30 +1667,30 @@ function saveTemplate() {
             return;
         }
         
-        // Update template metadata
-        template.name = newName;
-        template.type = newType;
-        
         // Save partition data (deep copy to avoid reference issues)
         template.volumeGroups = JSON.parse(JSON.stringify(state.volumeGroups));
         template.osPartitions = JSON.parse(JSON.stringify(state.osPartitions));
         template.dataEnabled = state.dataEnabled;
         template.dataPartitions = JSON.parse(JSON.stringify(state.dataPartitions));
         
-        // Generate and save Kickstart code (순수 텍스트)
-        template.kickstartCode = generateKickstartCode();
-        
-        // Update modified timestamp
-        const now = new Date();
-        template.modifiedAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        
-        // id도 name과 동일하게 (파일명 = id = name)
-        template.id = newName;
-        
-        // 서버에 저장
-        saveTemplateToServer(template).then(success => {
-            if (success) {
+        // 서버에 저장 (DTO 형식으로 변환하여 전송) - templateId 포함!
+        saveTemplateToServer(newName, newType, template.templateId).then(result => {
+            if (result.success) {
+                // 서버 응답에서 templateId 업데이트
+                const serverTemplate = result.data?.data?.template || result.data?.template;
+                if (serverTemplate) {
+                    template.templateId = serverTemplate.templateId;
+                    template.name = serverTemplate.name;
+                    template.type = serverTemplate.tag;
+                    template.modifiedAt = serverTemplate.modifiedAt;
+                    // UI id도 새 이름으로 업데이트
+                    template.id = serverTemplate.name;
+                    currentTemplateId = serverTemplate.name;
+                }
+                
                 showToast('✅ 템플릿이 서버에 저장되었습니다');
+                renderTemplateList();
+                
                 // PXE 메뉴 업데이트
                 setTimeout(() => {
                     updatePxeMenu().then(menuUpdated => {
@@ -1486,11 +1702,11 @@ function saveTemplate() {
                     });
                 }, 500);
             } else {
-                showToast('⚠️ 서버 저장 실패 (로컬만 저장됨)');
+                const errorMsg = result.error?.message || JSON.stringify(result.error) || '알 수 없는 오류';
+                showToast('⚠️ 서버 저장 실패: ' + errorMsg);
+                console.error('Save failed:', result.error);
             }
         });
-        
-        renderTemplateList();
     }
 }
 

@@ -126,7 +126,7 @@ echo   Template: {$displayName}
 echo ============================================
 echo
 echo Loading kernel and initrd...
-kernel \${server}/{$versionId}/images/pxeboot/vmlinuz inst.repo=\${server}/{$versionId} inst.ks=\${server}/ks/custom-ks-base.cfg inst.ks.template={$template} inst.text
+kernel \${server}/{$versionId}/images/pxeboot/vmlinuz inst.repo=\${server}/{$versionId} inst.ks=\${server}/ks/base-ks.cfg inst.ks.template={$template} inst.text
 initrd \${server}/{$versionId}/images/pxeboot/initrd.img
 boot
 

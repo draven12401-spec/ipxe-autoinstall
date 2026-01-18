@@ -7,6 +7,11 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 class TemplateCollection extends ResourceCollection
 {
     /**
+     * 각 항목을 TemplateResource로 변환
+     */
+    public $collects = TemplateResource::class;
+
+    /**
      * Transform the resource collection into an array.
      *
      * @param  \Illuminate\Http\Request  $request
