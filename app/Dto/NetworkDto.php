@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Dto\Template;
+namespace App\Dto;
 
 final class NetworkDto
 {

@@ -3,7 +3,7 @@
 namespace App\Http\Resources\Template;
 
 use Illuminate\Http\Resources\Json\JsonResource;
-use App\Dto\Template\TemplateDto;
+use App\Dto\TemplateDto;
 
 class TemplateSaveResponseResource extends JsonResource
 {

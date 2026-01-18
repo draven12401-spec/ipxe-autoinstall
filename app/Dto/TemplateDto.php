@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Dto\Template;
+namespace App\Dto;
 
-use App\Dto\Partition\PartitionDto;
+use App\Dto\PartitionDto;
 
 final class TemplateDto {
     public function __construct(

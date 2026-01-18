@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Dto\Partition;
+namespace App\Dto;
 
 use App\Utils\InputNormalizer;
 

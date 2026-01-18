@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Template;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\Dto\Template\TemplateDto;
+use App\Dto\TemplateDto;
 
 class StoreTemplateRequest extends FormRequest
 {
