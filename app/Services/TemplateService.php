@@ -92,6 +92,8 @@ class TemplateService
     /**
      * 파티션에 글로벌 unique partitionId 할당
      * 
+     * 중복된 partitionId가 있으면 새로 할당하여 각 파티션마다 고유한 ID를 보장
+     * 
      * @param array|null $partitions PartitionDto[]
      * @return array|null PartitionDto[]
      */
@@ -102,16 +104,29 @@ class TemplateService
         }
         
         $result = [];
+        $usedIds = []; // 사용된 partitionId 추적 (문자열 배열)
+        
         foreach ($partitions as $partition) {
-            if ($partition->partitionId === null) {
-                // partitionId가 없으면 새로 할당
+            $currentPartitionId = $partition->partitionId !== null ? (string) $partition->partitionId : null;
+            
+            if ($currentPartitionId === null || in_array($currentPartitionId, $usedIds, true)) {
+                // partitionId가 없거나 이미 사용된 ID이면 새로 할당
+                // getNextPartitionSequenceId()는 항상 증가하는 고유한 값을 반환하므로 중복 불가
                 $newId = (string) $this->repository->getNextPartitionSequenceId();
+                
+                Log::debug('TemplateService: Assigning new partitionId ' . $newId . ' to partition: ' . $partition->mountPoint);
+                
                 $result[] = $partition->with(partitionId: $newId);
+                $usedIds[] = $newId;
             } else {
-                // 기존 partitionId 유지
+                // 기존 partitionId가 유효하면 유지
+                Log::debug('TemplateService: Keeping existing partitionId ' . $currentPartitionId . ' for partition: ' . $partition->mountPoint);
                 $result[] = $partition;
+                $usedIds[] = $currentPartitionId;
             }
         }
+        
+        Log::debug('TemplateService: Assigned partitionIds: ' . implode(', ', $usedIds));
         
         return $result;
     }

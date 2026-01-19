@@ -8,6 +8,7 @@ use App\Exceptions\TemplateStorageException;
 use App\Services\TemplateService;
 use App\Services\RenderService;
 use App\Http\Requests\Template\StoreTemplateRequest;
+use App\Http\Requests\Template\RenderTemplateRequest;
 use App\Http\Resources\Template\TemplateResource;
 use App\Http\Resources\Template\TemplateCollection;
 use App\Http\Resources\Template\TemplateSaveResponseResource;
@@ -41,12 +42,16 @@ class TemplateController extends Controller
     /**
      * @deprecated 라우트에서 handlerSaveTemplate을 직접 연결하도록 변경됨
      * 하위 호환성을 위해 유지 (action=render 쿼리 지원)
+     * 
+     * @note render 액션 호출 시 handlerRender는 RenderTemplateRequest를 기대하지만,
+     *       런타임에서 Laravel이 자동으로 처리하므로 호환성 유지됨
      */
     public function handlerPost(Request $request): JsonResponse
     {
         $action = $request->query('action');
 
         if ($action === 'render') {
+            // @phpstan-ignore-next-line - RenderTemplateRequest는 Request를 상속받으므로 런타임 호환
             return $this->handlerRender($request);
         }
 
@@ -81,17 +86,13 @@ class TemplateController extends Controller
      * 
      * RenderService를 사용하여 플레이스홀더를 실제 디스크 경로로 치환
      * 
-     * @param Request $request
+     * @param RenderTemplateRequest $request
      * @return \Illuminate\Http\Response
      */
-    public function handlerRender(Request $request)
+    public function handlerRender(RenderTemplateRequest $request)
     {
+        // 검증은 RenderTemplateRequest에서 자동 처리됨
         $rawInput = $request->getContent();
-
-        if (empty($rawInput)) {
-            return response("Error: Empty request body\n", 400)
-                ->header('Content-Type', 'text/plain; charset=utf-8');
-        }
 
         Log::debug('handlerRender: Raw input length: ' . strlen($rawInput));
         

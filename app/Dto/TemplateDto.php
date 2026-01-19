@@ -15,7 +15,8 @@ final class TemplateDto {
         public readonly ?array $partitions = null,  // PartitionDto[]
         public readonly ?PackagesDto $packages = null, 
         public readonly ?NetworkDto $network = null, 
-        public readonly ?string $rootPwd = null
+        public readonly ?string $rootPwd = null,
+        public readonly ?string $version = null  // OS version (read-only, for display)
     ) {
         $this->validate();
     }
@@ -62,6 +63,7 @@ final class TemplateDto {
             packages: $packages,
             network: $network,
             rootPwd: $data['rootPwd'] ?? null,
+            version: $data['version'] ?? null,
         );
     }
 
@@ -81,6 +83,7 @@ final class TemplateDto {
             'packages' => $this->packages?->toArray(),
             'network' => $this->network?->toArray(),
             'rootPwd' => $this->rootPwd,
+            'version' => $this->version,
         ];
     }
 
@@ -95,7 +98,8 @@ final class TemplateDto {
         ?array $partitions = null,  // PartitionDto[]
         ?PackagesDto $packages = null, 
         ?NetworkDto $network = null, 
-        ?string $rootPwd = null
+        ?string $rootPwd = null,
+        ?string $version = null
     ): self {
         return new self(
             templateId: $templateId ?? $this->templateId,
@@ -107,7 +111,8 @@ final class TemplateDto {
             partitions: $partitions ?? $this->partitions,
             packages: $packages ?? $this->packages,
             network: $network ?? $this->network,
-            rootPwd: $rootPwd ?? $this->rootPwd
+            rootPwd: $rootPwd ?? $this->rootPwd,
+            version: $version ?? $this->version
         );
     }
 }

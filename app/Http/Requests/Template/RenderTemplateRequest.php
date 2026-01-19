@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Template;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 class RenderTemplateRequest extends FormRequest
 {
@@ -30,6 +32,20 @@ class RenderTemplateRequest extends FormRequest
                 $validator->errors()->add('body', 'Request body is required and cannot be empty.');
             }
         });
+    }
+
+    /**
+     * 검증 실패 시 plain text로 응답 (initrd 환경 호환)
+     */
+    protected function failedValidation(Validator $validator): void
+    {
+        $errors = $validator->errors()->all();
+        $errorMessage = "Error: " . implode(', ', $errors) . "\n";
+
+        throw new HttpResponseException(
+            response($errorMessage, 400)
+                ->header('Content-Type', 'text/plain; charset=utf-8')
+        );
     }
 }
 

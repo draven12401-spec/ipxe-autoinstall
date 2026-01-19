@@ -48,6 +48,21 @@ class TemplateRepository
             // 파일 권한 설정
             $fullPath = Storage::path($filePath);
             @chmod($fullPath, 0777);
+            
+            // 파일 시스템 캐시 클리어 (타이밍 문제 해결)
+            clearstatcache(true, $fullPath);
+            
+            // 파일이 실제로 존재하고 읽을 수 있는지 확인
+            if (!file_exists($fullPath) || !is_readable($fullPath)) {
+                Log::warning('TemplateRepository: File may not be fully written: ' . $fullPath);
+                // 재시도 (최대 3회)
+                $retries = 0;
+                while ($retries < 3 && (!file_exists($fullPath) || !is_readable($fullPath))) {
+                    usleep(100000); // 100ms 대기
+                    clearstatcache(true, $fullPath);
+                    $retries++;
+                }
+            }
         }
         
         return $result;

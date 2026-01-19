@@ -57,6 +57,10 @@ class IpxeMenuService
         $templates = [];
         
         try {
+            // 파일 시스템 캐시 클리어 (타이밍 문제 해결)
+            $storagePath = Storage::path($templatesDir);
+            clearstatcache(true, $storagePath);
+            
             $files = Storage::files($templatesDir);
             
             foreach ($files as $file) {
@@ -67,6 +71,16 @@ class IpxeMenuService
                 
                 // 파일명에서 템플릿 이름 추출 (확장자 제거)
                 $templateName = basename($file, '.json');
+                
+                // 파일이 실제로 존재하는지 확인 (타이밍 문제 해결)
+                $filePath = Storage::path($file);
+                clearstatcache(true, $filePath);
+                
+                if (!file_exists($filePath)) {
+                    Log::debug('IpxeMenuService: File does not exist yet (timing issue): ' . $filePath);
+                    continue;
+                }
+                
                 $templates[] = $templateName;
             }
             

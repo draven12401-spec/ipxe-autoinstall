@@ -15,10 +15,10 @@ use Illuminate\Support\Facades\Log;
 class DiskParserService
 {
     /**
-     * Raw input에서 템플릿 이름과 디스크 목록 파싱
+     * Raw input에서 템플릿 이름, 디스크 목록, repository URL 파싱
      * 
      * @param string $rawInput Plain text 입력
-     * @return array ['templateName' => string, 'disks' => DiskDto[]]
+     * @return array ['templateName' => string, 'disks' => DiskDto[], 'repositoryUrl' => string|null]
      * @throws TemplateStorageException
      */
     public function parse(string $rawInput): array
@@ -37,6 +37,12 @@ class DiskParserService
             );
         }
         
+        // Repository URL 추출
+        $repositoryUrl = $this->parseRepositoryUrl($sections['CMDLINE'] ?? []);
+        if ($repositoryUrl !== null) {
+            Log::debug('DiskParserService: Repository URL found: ' . $repositoryUrl);
+        }
+        
         // LSBLK 파싱
         $lsblkData = $this->parseLsblkSection($sections['LSBLK'] ?? []);
         Log::debug('DiskParserService: LSBLK parsed: ' . json_encode($lsblkData));
@@ -52,6 +58,7 @@ class DiskParserService
         return [
             'templateName' => $templateName,
             'disks' => $disks,
+            'repositoryUrl' => $repositoryUrl,
         ];
     }
 
@@ -109,6 +116,24 @@ class DiskParserService
         }
         
         Log::debug('DiskParserService: Template name NOT found');
+        return null;
+    }
+
+    /**
+     * CMDLINE 섹션에서 repository URL 추출
+     * 
+     * @param array $lines
+     * @return string|null
+     */
+    private function parseRepositoryUrl(array $lines): ?string
+    {
+        $cmdline = implode(' ', $lines);
+        
+        // inst.repo=xxx 패턴 찾기
+        if (preg_match('/inst\.repo=([^\s]+)/', $cmdline, $matches)) {
+            return $matches[1];
+        }
+        
         return null;
     }
 

@@ -15,6 +15,19 @@ use Illuminate\Support\Facades\Log;
 class ConvertToKsCodeService
 {
     /**
+     * Repository 설정 코드 생성
+     * 
+     * @param string|null $repositoryUrl Repository URL (CMDLINE에서 파싱된 inst.repo 값)
+     * @param string|null $defaultUrl 기본 URL (repositoryUrl이 없을 경우 사용)
+     * @return string Repository 설정 코드
+     */
+    public function createRepositoryCode(?string $repositoryUrl, ?string $defaultUrl = null): string
+    {
+        $url = $repositoryUrl ?? $defaultUrl ?? 'http://192.168.211.140/rocky9_3';
+        return "url --url=\"{$url}\"";
+    }
+
+    /**
      * PartitionDto 배열로부터 Kickstart partition 코드 생성
      * 
      * @param PartitionDto[] $partitions 파티션 DTO 배열

@@ -33,12 +33,14 @@ class RenderService
      */
     public function render(string $rawInput): string
     {
-        // 1. Raw input 파싱 → 템플릿 이름 + 디스크 목록
+        // 1. Raw input 파싱 → 템플릿 이름 + 디스크 목록 + repository URL
         $parsed = $this->diskParser->parse($rawInput);
         $templateName = $parsed['templateName'];
         $disks = $parsed['disks'];
+        $repositoryUrl = $parsed['repositoryUrl'] ?? null;
         
-        Log::info('RenderService: Template name = ' . $templateName . ', Disks found = ' . count($disks));
+        Log::info('RenderService: Template name = ' . $templateName . ', Disks found = ' . count($disks) . 
+            ', Repository URL = ' . ($repositoryUrl ?? '(default)'));
         
         // 2. 디스크 선택 → OS/Data 디스크 결정
         $assignment = $this->diskSelector->select($disks);
@@ -53,56 +55,31 @@ class RenderService
             throw new TemplateNotFoundException($templateName);
         }
         
-        // 4. Kickstart 코드 추출 및 플레이스홀더 치환
-        $kickstartCode = $this->getKickstartCode($template);
+        // 4. Repository 설정 코드 생성
+        $repoCode = $this->convertToKsCodeService->createRepositoryCode($repositoryUrl);
         
-        if (empty($kickstartCode)) {
-            throw new TemplateStorageException('kickstartCode not found in template: ' . $templateName);
+        // 5. Partition 설정 코드 생성
+        if (empty($template->partitions)) {
+            throw new TemplateStorageException('Partitions not found in template: ' . $templateName);
         }
         
-        // 5. 플레이스홀더 치환
-        $result = $this->replacePlaceholders($kickstartCode, $assignment);
+        $partitionCode = $this->convertToKsCodeService->createKickstartCode($template->partitions);
+        
+        if (empty($partitionCode)) {
+            throw new TemplateStorageException('Failed to generate kickstart code for template: ' . $templateName);
+        }
+        
+        // 6. 플레이스홀더 치환
+        $partitionCode = $this->replacePlaceholders($partitionCode, $assignment);
+        
+        // 7. Repository + Partition 조합하여 완전한 Kickstart 코드 생성
+        $fullKickstartCode = $repoCode . "\n\n" . $partitionCode;
         
         Log::info('RenderService: Render completed for template: ' . $templateName);
         
-        return $result;
+        return $fullKickstartCode;
     }
 
-    /**
-     * 템플릿에서 Kickstart 코드 생성
-     * 
-     * TemplateDto.partitions가 있으면 ConvertToKsCodeService로 동적 생성
-     * 없으면 기존 kickstartCode 필드 사용 (레거시 호환)
-     * 
-     * @param TemplateDto $template
-     * @return string|null
-     */
-    private function getKickstartCode(TemplateDto $template): ?string
-    {
-        // 1. partitions이 있으면 ConvertToKsCodeService로 동적 생성 (새 방식)
-        if (!empty($template->partitions)) {
-            Log::info('RenderService: Generating kickstart code from partitions using ConvertToKsCodeService');
-            return $this->convertToKsCodeService->createKickstartCode($template->partitions);
-        }
-        
-        // 2. partitions이 없으면 기존 kickstartCode 필드 사용 (레거시 호환)
-        Log::info('RenderService: Using legacy kickstartCode from template file');
-        return $this->loadKickstartCodeFromRepository($template->name);
-    }
-
-    /**
-     * Repository에서 기존 kickstartCode 직접 로드 (레거시 호환)
-     * 
-     * @param string $templateName
-     * @return string|null
-     */
-    private function loadKickstartCodeFromRepository(string $templateName): ?string
-    {
-        $repository = app(\App\Repositories\TemplateRepository::class);
-        $data = $repository->findByName($templateName);
-        
-        return $data['kickstartCode'] ?? null;
-    }
 
     /**
      * 플레이스홀더 치환
