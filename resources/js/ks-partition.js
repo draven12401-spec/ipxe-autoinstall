@@ -242,9 +242,12 @@ function isRequiredPartition(mountPoint) {
  * 서버 응답(TemplateResource)을 로컬 템플릿 객체로 변환
  */
 function convertServerResponseToTemplate(serverData) {
+    console.log('convertServerResponseToTemplate - 서버 데이터:', serverData);
+    console.log('convertServerResponseToTemplate - templateId:', serverData.templateId);
+    
     const stateData = convertDtoToState(serverData);
     
-    return {
+    const converted = {
         id: serverData.name,  // UI 식별자 (name 사용)
         templateId: serverData.templateId || null,  // 백엔드 시퀀스 ID (수정 시 필수)
         name: serverData.name,
@@ -256,6 +259,9 @@ function convertServerResponseToTemplate(serverData) {
         dataEnabled: stateData.dataEnabled,
         dataPartitions: stateData.dataPartitions,
     };
+    
+    console.log('convertServerResponseToTemplate - 변환된 객체:', converted);
+    return converted;
 }
 
 // ============================================
@@ -272,8 +278,17 @@ async function loadTemplatesFromServer() {
             
             if (Array.isArray(dataArray) && dataArray.length > 0) {
                 // 서버 DTO → 로컬 UI 구조로 변환
-                templates = dataArray.map(dto => convertServerResponseToTemplate(dto));
+                templates = dataArray.map(dto => {
+                    const converted = convertServerResponseToTemplate(dto);
+                    console.log('템플릿 변환:', { 
+                        name: converted.name, 
+                        templateId: converted.templateId,
+                        id: converted.id 
+                    });
+                    return converted;
+                });
                 currentTemplateId = templates[0].id;
+                console.log('템플릿 로드 완료. 첫 번째 템플릿 templateId:', templates[0].templateId);
             } else {
                 templates = [];
                 currentTemplateId = null;
@@ -290,12 +305,25 @@ async function loadTemplatesFromServer() {
     }
 }
 
-async function saveTemplateToServer(templateName, templateTag, templateId = null) {
+/**
+ * 템플릿 신규 생성
+ * POST /api/kickstart/templates
+ */
+async function createTemplateToServer(templateName, templateTag) {
     try {
-        // UI State → Backend DTO 변환 (templateId 포함)
-        const dto = convertStateToDto(templateName, templateTag, templateId);
+        // UI State → Backend DTO 변환 (templateId는 명시적으로 null)
+        const dto = convertStateToDto(templateName, templateTag, null);
+        delete dto.templateId;
         
-        console.log('Sending DTO to server:', dto);
+        console.log('=== createTemplateToServer 호출됨 ===');
+        console.log('Creating new template - DTO (변환 전):', dto);
+        console.log('DTO.templateId (변환 전):', dto.templateId);
+        
+        // templateId를 명시적으로 제거 (신규 생성이므로)
+        delete dto.templateId;
+        
+        console.log('Creating new template - DTO (변환 후):', dto);
+        console.log('DTO.templateId (변환 후):', dto.templateId);
         
         const response = await fetch(API_URL, {
             method: 'POST',
@@ -313,7 +341,58 @@ async function saveTemplateToServer(templateName, templateTag, templateId = null
             return { success: false, error: errorData };
         }
     } catch (error) {
-        console.error('템플릿 저장 실패:', error);
+        console.error('템플릿 생성 실패:', error);
+        return { success: false, error: error.message };
+    }
+}
+
+/**
+ * 템플릿 수정
+ * PUT /api/kickstart/templates/{templateId}
+ */
+async function updateTemplateToServer(templateName, templateTag, templateId) {
+    try {
+        console.log('updateTemplateToServer 호출됨:', { templateName, templateTag, templateId });
+        
+        if (!templateId) {
+            console.error('Template ID가 없습니다!');
+            return { success: false, error: { message: 'Template ID is required for update' } };
+        }
+        
+        // UI State → Backend DTO 변환 (templateId 포함)
+        const dto = convertStateToDto(templateName, templateTag, templateId);
+        delete dto.templateId;
+        
+        const requestUrl = `${API_URL}/${templateId}`;
+        console.log('PUT 요청 URL:', requestUrl);
+        console.log('PUT 요청 DTO:', dto);
+        
+        const response = await fetch(requestUrl, {
+            method: 'PUT',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+             },
+            body: JSON.stringify(dto)
+        });
+
+        console.log('[PUT] status:', response.status);
+        console.log('[PUT] content-type:', response.headers.get('content-type'));
+
+        // const raw = await response.text();
+        // console.log('[PUT] raw(head):', raw.slice(0, 300));
+        
+        if (response.ok) {
+            const result = await response.json();
+            console.log('Server response:', result);
+            return { success: true, data: result };
+        } else {
+            const errorData = await response.json().catch(() => ({}));
+            console.error('Server error:', errorData);
+            return { success: false, error: errorData };
+        }
+    } catch (error) {
+        console.error('템플릿 수정 실패:', error);
         return { success: false, error: error.message };
     }
 }
@@ -399,6 +478,12 @@ function selectTemplate(templateId) {
     
     // Load template data
     const template = templates.find(t => t.id === templateId);
+    console.log('selectTemplate - 선택된 템플릿:', {
+        id: templateId,
+        template: template,
+        templateId: template?.templateId
+    });
+    
     if (template) {
         // Load name and type
         const nameInput = document.getElementById('editTemplateName');
@@ -556,8 +641,8 @@ function createNewTemplate() {
     templates.unshift(newTemplate);
     currentTemplateId = newTemplate.id;
     
-    // 서버에 저장 (DTO 형식으로 변환하여 전송) - 새 템플릿이므로 templateId는 null
-    saveTemplateToServer(name, type, null).then(result => {
+    // 서버에 저장 (DTO 형식으로 변환하여 전송) - 새 템플릿이므로 POST 사용
+    createTemplateToServer(name, type).then(result => {
         if (result.success) {
             // 서버 응답에서 templateId 업데이트
             const serverTemplate = result.data?.data?.template || result.data?.template;
@@ -1647,6 +1732,11 @@ function removeLv(vgId, lvIndex) {
 // ============================================
 function saveTemplate() {
     const template = templates.find(t => t.id === currentTemplateId);
+    console.log('[SAVE] currentTemplateId=', currentTemplateId);
+    console.log('[SAVE] templates ids=', templates.map(t => t.id));
+    console.log('[SAVE] found template?', !!template, template?.templateId);
+
+
     if (template) {
         // Get edited values
         const nameInput = document.getElementById('editTemplateName');
@@ -1673,8 +1763,33 @@ function saveTemplate() {
         template.dataEnabled = state.dataEnabled;
         template.dataPartitions = JSON.parse(JSON.stringify(state.dataPartitions));
         
-        // 서버에 저장 (DTO 형식으로 변환하여 전송) - templateId 포함!
-        saveTemplateToServer(newName, newType, template.templateId).then(result => {
+        // 서버에 저장 (DTO 형식으로 변환하여 전송)
+        console.log('=== saveTemplate 시작 ===');
+        console.log('saveTemplate - template object:', template);
+        console.log('saveTemplate - template.templateId:', template.templateId);
+        console.log('saveTemplate - template.templateId type:', typeof template.templateId);
+        console.log('saveTemplate - template.templateId truthy?', !!template.templateId);
+        console.log('saveTemplate - currentTemplateId:', currentTemplateId);
+        console.log('saveTemplate - templates 배열:', templates.map(t => ({ id: t.id, name: t.name, templateId: t.templateId })));
+        
+        // templateId가 있으면 PUT (수정), 없으면 POST (신규 생성)
+        // templateId는 문자열이거나 숫자일 수 있으므로 명시적으로 확인
+        const hasTemplateId = template.templateId !== null && template.templateId !== undefined && template.templateId !== '';
+        
+        let savePromise;
+        console.log('[SAVE] hasTemplateId?', hasTemplateId, 'templateId=', template.templateId, 'type=', typeof template.templateId);
+        if (hasTemplateId) {
+            // 기존 템플릿 수정 - PUT 사용
+            console.log('✅ PUT 요청 전송 - templateId:', template.templateId);
+            savePromise = updateTemplateToServer(newName, newType, template.templateId);
+        } else {
+            // 신규 템플릿 생성 - POST 사용
+            console.log('✅ POST 요청 전송 - 신규 템플릿 생성 (templateId 없음)');
+            console.log('⚠️ template.templateId 값:', template.templateId);
+            savePromise = createTemplateToServer(newName, newType);
+        }
+        
+        savePromise.then(result => {
             if (result.success) {
                 // 서버 응답에서 templateId 업데이트
                 const serverTemplate = result.data?.data?.template || result.data?.template;

@@ -105,7 +105,7 @@ class TemplateRepository
         $files = Storage::files($this->templatesDir);
         
         foreach ($files as $file) {
-            // .json 파일만 처리 (.sequence 등 제외)
+            // only .json files
             if (pathinfo($file, PATHINFO_EXTENSION) !== 'json') {
                 continue;
             }

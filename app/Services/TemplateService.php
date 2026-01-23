@@ -153,6 +153,24 @@ class TemplateService
     }
 
     /**
+     * templateId로 템플릿 조회
+     * 
+     * @param string $templateId
+     * @return TemplateDto
+     * @throws TemplateNotFoundException
+     */
+    public function findById(string $templateId): TemplateDto
+    {
+        $data = $this->repository->findByTemplateId($templateId);
+        
+        if ($data === null) {
+            throw TemplateNotFoundException::byId($templateId);
+        }
+        
+        return TemplateDto::fromArray($data);
+    }
+
+    /**
      * 이름으로 템플릿 조회
      * 
      * @param string $name
@@ -179,7 +197,7 @@ class TemplateService
     public function delete(string $name): void
     {
         if (!$this->repository->exists($name)) {
-            throw new TemplateNotFoundException($name);
+            throw TemplateNotFoundException::byName($name);
         }
         
         $result = $this->repository->delete($name);

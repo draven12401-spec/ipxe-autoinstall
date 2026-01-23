@@ -12,6 +12,7 @@
 |
 */
 
+
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\IpxeMenuController;
@@ -20,10 +21,15 @@ use Illuminate\Http\Request;
 
 // Kickstart Template API Group 
 Route::prefix('kickstart')->group(function () {
-    Route::get('templates', [TemplateController::class, 'handlerGet']);
-    Route::post('templates', [TemplateController::class, 'handlerSaveTemplate']);
-    Route::post('templates/render', [TemplateController::class, 'handlerRender']);
+    Route::get('templates', [TemplateController::class, 'handlerGetAllList']);
+    Route::get('templates/{templateId}', [TemplateController::class, 'handlerGetById']);
+    
+    // RESTful 
+    Route::post('templates', [TemplateController::class, 'handlerSave']);  
+    Route::put('templates/{templateId}', [TemplateController::class, 'handlerUpdate']);  // 수정
     Route::delete('templates', [TemplateController::class, 'handlerDelete']);
+    Route::post('templates/render', [TemplateController::class, 'handlerRender']);
+ 
     
     // update IPXE menu (/var/www/html/ipxe/menu.ipxe) 
     Route::post('ipxe-menu/update', [IpxeMenuController::class, 'createMenu']);

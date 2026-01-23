@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Exceptions\TemplateAlreadyExistsException;
 use App\Exceptions\TemplateNotFoundException;
 use App\Exceptions\TemplateStorageException;
 use App\Services\TemplateService;
 use App\Services\RenderService;
-use App\Http\Requests\Template\StoreTemplateRequest;
+use App\Http\Requests\Template\SaveTemplateRequest;
+use App\Http\Requests\Template\UpdateTemplateRequest;
 use App\Http\Requests\Template\RenderTemplateRequest;
-use App\Http\Resources\Template\TemplateResource;
 use App\Http\Resources\Template\TemplateCollection;
+use App\Http\Resources\Template\TemplateResource;
 use App\Http\Resources\Template\TemplateSaveResponseResource;
+use App\Http\Resources\Template\TemplateUpdateResponseResource;
 use App\Http\Resources\Template\TemplateDeleteResponseResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -32,7 +33,7 @@ class TemplateController extends Controller
      * @param Request $request
      * @return JsonResponse
      */
-    public function handlerGet(Request $request): JsonResponse
+    public function handlerGetAllList(Request $request): JsonResponse
     {
         $templates = $this->templateService->findAll();
         
@@ -40,45 +41,19 @@ class TemplateController extends Controller
     }
 
     /**
-     * @deprecated 라우트에서 handlerSaveTemplate을 직접 연결하도록 변경됨
-     * 하위 호환성을 위해 유지 (action=render 쿼리 지원)
+     * templateId로 템플릿 조회
      * 
-     * @note render 액션 호출 시 handlerRender는 RenderTemplateRequest를 기대하지만,
-     *       런타임에서 Laravel이 자동으로 처리하므로 호환성 유지됨
+     * GET /api/kickstart/templates/{templateId}
+     * 
+     * @param Request $request
+     * @param string $templateId
+     * @return JsonResponse
      */
-    public function handlerPost(Request $request): JsonResponse
+    public function handlerGetById(Request $request, string $templateId): JsonResponse
     {
-        $action = $request->query('action');
-
-        if ($action === 'render') {
-            // @phpstan-ignore-next-line - RenderTemplateRequest는 Request를 상속받으므로 런타임 호환
-            return $this->handlerRender($request);
-        }
-
-        // 기존 방식으로 호출하는 클라이언트를 위한 폴백
-        return $this->legacySaveTemplate($request);
-    }
-
-    /**
-     * 레거시 저장 로직 (하위 호환성)
-     * @deprecated 새 클라이언트는 handlerSaveTemplate 사용
-     */
-    private function legacySaveTemplate(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'tag' => 'nullable|string|in:db,web,app',
-            'hostname' => 'nullable|string|max:255',
-            'partitions' => 'nullable|array',
-            'packages' => 'nullable|array',
-            'network' => 'nullable|array',
-            'rootPwd' => 'nullable|string',
-        ]);
-
-        $templateDto = \App\Dto\TemplateDto::fromArray($validated);
-        $result = $this->templateService->save($templateDto);
+        $template = $this->templateService->findById($templateId);
         
-        return TemplateSaveResponseResource::make($result)->response();
+        return TemplateResource::make($template)->response();
     }
 
     /**
@@ -127,18 +102,40 @@ class TemplateController extends Controller
     }
 
     /**
-     * 템플릿 저장 (생성 또는 수정)
+     * 템플릿 신규 생성
      * 
-     * StoreTemplateRequest로 검증 → TemplateDto 변환 → Service 호출 → Resource 응답
+     * POST /api/kickstart/templates
+     * templateId가 없어야 함
      * 
-     * @param StoreTemplateRequest $request
+     * @param SaveTemplateRequest $request
      * @return JsonResponse
      */
-    public function handlerSaveTemplate(StoreTemplateRequest $request): JsonResponse
+    public function handlerSave(SaveTemplateRequest $request): JsonResponse
     {
         $templateDto = $request->toDto();
         $result = $this->templateService->save($templateDto);
         
         return TemplateSaveResponseResource::make($result)->response();
+    }
+
+    /**
+     * 템플릿 수정
+     * 
+     * PUT /api/kickstart/templates/{templateId}
+     * URL의 templateId를 사용하여 템플릿 수정
+     * 
+     * @param UpdateTemplateRequest $request
+     * @param string $templateId
+     * @return JsonResponse
+     */
+    public function handlerUpdate(UpdateTemplateRequest $request, string $templateId): JsonResponse
+    {
+        $this->templateService->findById($templateId);
+        
+        // DTO 생성 및 저장
+        $templateDto = $request->toDto($templateId);
+        $result = $this->templateService->save($templateDto);
+        
+        return TemplateUpdateResponseResource::make($result)->response();
     }
 }

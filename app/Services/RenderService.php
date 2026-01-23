@@ -52,7 +52,7 @@ class RenderService
         $template = $this->templateService->findByName($templateName);
         
         if ($template === null) {
-            throw new TemplateNotFoundException($templateName);
+            throw TemplateNotFoundException::byName($templateName);
         }
         
         // 4. Repository 설정 코드 생성

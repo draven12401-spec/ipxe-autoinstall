@@ -15,16 +15,13 @@ class TemplateSaveResponseResource extends JsonResource
      */
     public function toArray($request): array
     {
-        /** @var array{isNew: bool, template: TemplateDto} $data */
+        /** @var array{template: TemplateDto} $data */
         $data = $this->resource;
 
         return [
             'success' => true,
-            'message' => $data['isNew'] 
-                ? 'Template created successfully' 
-                : 'Template updated successfully',
+            'message' => 'Template created successfully',
             'template' => new TemplateResource($data['template']),
-            'isNew' => $data['isNew'],
         ];
     }
 }

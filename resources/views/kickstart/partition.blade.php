@@ -36,8 +36,8 @@
     <main class="container">
         <div class="page-title animate-in">
             <a href="/kickstart" style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); text-decoration: none; margin-bottom: 1rem; transition: color 0.3s ease;" onmouseover="this.style.color='var(--accent-primary)'" onmouseout="this.style.color='var(--text-secondary)'">← KickStart 메뉴로 돌아가기</a>
-            <h1>RockyLinux Kickstart Partition Template Manager</h1>
-            <p>서버 설치를 위한 파티션 템플릿을 관리하고 배포합니다</p>
+            <h1>Kickstart Partition Template Manager</h1>
+            <p>서버 설치를 위한 템플릿을 관리하고 배포합니다</p>
         </div>
 
         <div class="main-grid">

@@ -5,7 +5,7 @@ namespace App\Http\Requests\Template;
 use Illuminate\Foundation\Http\FormRequest;
 use App\Dto\TemplateDto;
 
-class StoreTemplateRequest extends FormRequest
+class UpdateTemplateRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -15,8 +15,10 @@ class StoreTemplateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // 서버에서 관리하는 필드 (수정 시 클라이언트가 전달)
-            'templateId' => ['nullable', 'string'],
+            // Server managed fields - URL에서 가져옴
+            'templateId' => ['prohibited'],
+            'createdAt' => ['prohibited'],
+            'modifiedAt' => ['prohibited'],
 
             // 클라이언트 입력 필드
             'name' => ['required', 'string', 'max:255'],
@@ -41,7 +43,7 @@ class StoreTemplateRequest extends FormRequest
             // network (추후 구현 예정)
             'network' => ['nullable', 'array'],
 
-            // 주의: createdAt, modifiedAt은 서버에서 자동 설정됩니다.
+            // createdAt, modifiedAt, templateId는 서버에서 자동 설정됩니다 (body에서 금지)
         ];
     }
 
@@ -68,10 +70,14 @@ class StoreTemplateRequest extends FormRequest
 
     /**
      * 검증된 데이터를 Domain DTO로 변환
+     * URL의 templateId를 DTO에 포함시킴
      */
-    public function toDto(): TemplateDto
+    public function toDto(string $templateId): TemplateDto
     {
-        return TemplateDto::fromArray($this->validated());
+        $validated = $this->validated();
+        $validated['templateId'] = $templateId;
+        
+        return TemplateDto::fromArray($validated);
     }
 }
 
