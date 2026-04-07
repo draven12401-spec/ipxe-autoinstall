@@ -15,14 +15,46 @@ use Illuminate\Support\Facades\Log;
 class TemplateRepository
 {
     private string $templatesDir;
-    private string $sequenceFile;
-    private string $partitionSequenceFile;
+    private string $lockFile;
+    /** @var resource|null create 시 배타 락용 핸들 */
+    private $createLockHandle = null;
 
     public function __construct()
     {
         $this->templatesDir = config('templates.storage_directory');
-        $this->sequenceFile = $this->templatesDir . '/.sequence';
-        $this->partitionSequenceFile = $this->templatesDir . '/.partition_sequence';
+        $this->lockFile = $this->templatesDir . '/.lock';
+    }
+
+    /**
+     * 신규 템플릿 생성 시 배타 락 획득.
+     * getNextSequenceId() / getNextPartitionSequenceIds() / save() 호출 전에 호출하고,
+     * save() 완료 후 unlockForCreate() 호출해야 함.
+     */
+    public function lockForCreate(): void
+    {
+        $fullPath = Storage::path($this->lockFile);
+        $handle = fopen($fullPath, 'c+');
+        if ($handle === false) {
+            throw new \RuntimeException('Could not open lock file: ' . $this->lockFile);
+        }
+        if (!flock($handle, LOCK_EX)) {
+            fclose($handle);
+            throw new \RuntimeException('Could not lock for create: ' . $this->lockFile);
+        }
+        $this->createLockHandle = $handle;
+    }
+
+    /**
+     * 신규 템플릿 생성 후 락 해제. lockForCreate()와 쌍으로 호출.
+     */
+    public function unlockForCreate(): void
+    {
+        if ($this->createLockHandle === null) {
+            return;
+        }
+        flock($this->createLockHandle, LOCK_UN);
+        fclose($this->createLockHandle);
+        $this->createLockHandle = null;
     }
 
     /**
@@ -183,45 +215,52 @@ class TemplateRepository
     }
 
     /**
-     * 다음 템플릿 시퀀스 ID 생성 (1, 2, 3, ...)
-     * 
+     * 다음 템플릿 시퀀스 ID = (기존 JSON 파일들의 templateId 최댓값) + 1
+     * 호출 전에 lockForCreate() 필수. 나중에 DB 등으로 변경 시 이 메서드만 교체하면 됨.
+     *
      * @return int
      */
     public function getNextSequenceId(): int
     {
-        $currentId = 0;
-        
-        if (Storage::exists($this->sequenceFile)) {
-            $content = Storage::get($this->sequenceFile);
-            $currentId = (int) trim($content);
+        $templates = $this->findAll();
+        $max = 0;
+        foreach ($templates as $t) {
+            $id = (int) ($t['templateId'] ?? 0);
+            if ($id > $max) {
+                $max = $id;
+            }
         }
-        
-        $nextId = $currentId + 1;
-        
-        Storage::put($this->sequenceFile, (string) $nextId);
-        
-        return $nextId;
+        return $max + 1;
     }
 
     /**
-     * 다음 파티션 시퀀스 ID 생성 (글로벌 unique, 1, 2, 3, ...)
-     * 
-     * @return int
+     * 다음 파티션 시퀀스 ID N개 = (전체 템플릿의 모든 partitionId 최댓값) + 1, +2, ..., +N
+     * 호출 전에 lockForCreate() 필수. 나중에 DB 등으로 변경 시 이 메서드만 교체하면 됨.
+     *
+     * @param int $count 필요한 ID 개수
+     * @return int[] [max+1, max+2, ..., max+count]
      */
-    public function getNextPartitionSequenceId(): int
+    public function getNextPartitionSequenceIds(int $count): array
     {
-        $currentId = 0;
-        
-        if (Storage::exists($this->partitionSequenceFile)) {
-            $content = Storage::get($this->partitionSequenceFile);
-            $currentId = (int) trim($content);
+        if ($count <= 0) {
+            return [];
         }
-        
-        $nextId = $currentId + 1;
-        
-        Storage::put($this->partitionSequenceFile, (string) $nextId);
-        
-        return $nextId;
+        $templates = $this->findAll();
+        $max = 0;
+        foreach ($templates as $t) {
+            $partitions = $t['partitions'] ?? [];
+            foreach ($partitions as $p) {
+                $id = (int) ($p['partitionId'] ?? 0);
+                if ($id > $max) {
+                    $max = $id;
+                }
+            }
+        }
+        $ids = [];
+        for ($i = 1; $i <= $count; $i++) {
+            $ids[] = $max + $i;
+        }
+        return $ids;
     }
 
     /**

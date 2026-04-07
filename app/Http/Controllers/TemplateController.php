@@ -33,7 +33,7 @@ class TemplateController extends Controller
      * @param Request $request
      * @return JsonResponse
      */
-    public function handlerGetAllList(Request $request): JsonResponse
+    public function findAll(Request $request): JsonResponse
     {
         $templates = $this->templateService->findAll();
         
@@ -49,7 +49,7 @@ class TemplateController extends Controller
      * @param string $templateId
      * @return JsonResponse
      */
-    public function handlerGetById(Request $request, string $templateId): JsonResponse
+    public function findById(Request $request, string $templateId): JsonResponse
     {
         $template = $this->templateService->findById($templateId);
         
@@ -85,7 +85,7 @@ class TemplateController extends Controller
      * @param Request $request
      * @return JsonResponse
      */
-    public function handlerDelete(Request $request): JsonResponse
+    public function delete(Request $request): JsonResponse
     {
         $name = $request->query('name');
         
@@ -110,7 +110,7 @@ class TemplateController extends Controller
      * @param SaveTemplateRequest $request
      * @return JsonResponse
      */
-    public function handlerSave(SaveTemplateRequest $request): JsonResponse
+    public function create(SaveTemplateRequest $request): JsonResponse
     {
         $templateDto = $request->toDto();
         $result = $this->templateService->save($templateDto);
@@ -128,7 +128,7 @@ class TemplateController extends Controller
      * @param string $templateId
      * @return JsonResponse
      */
-    public function handlerUpdate(UpdateTemplateRequest $request, string $templateId): JsonResponse
+    public function update(UpdateTemplateRequest $request, string $templateId): JsonResponse
     {
         $this->templateService->findById($templateId);
         

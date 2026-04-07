@@ -12,8 +12,8 @@
 |
 */
 
-
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PreviewCodeController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\IpxeMenuController;
 use Illuminate\Http\Request;
@@ -21,28 +21,20 @@ use Illuminate\Http\Request;
 
 // Kickstart Template API Group 
 Route::prefix('kickstart')->group(function () {
-    Route::get('templates', [TemplateController::class, 'handlerGetAllList']);
-    Route::get('templates/{templateId}', [TemplateController::class, 'handlerGetById']);
+    Route::get('templates', [TemplateController::class, 'findAll']);
+    Route::get('templates/{templateId}', [TemplateController::class, 'findById']);
     
     // RESTful 
-    Route::post('templates', [TemplateController::class, 'handlerSave']);  
-    Route::put('templates/{templateId}', [TemplateController::class, 'handlerUpdate']);  // 수정
-    Route::delete('templates', [TemplateController::class, 'handlerDelete']);
+    Route::post('templates', [TemplateController::class, 'create']);  
+    Route::put('templates/{templateId}', [TemplateController::class, 'update']);  
+    Route::delete('templates', [TemplateController::class, 'delete']);
+
+    // templates/{templateId}/include
+    Route::get('templates/{templateId}/preview', [PreviewCodeController::class, 'preview']); 
     Route::post('templates/render', [TemplateController::class, 'handlerRender']);
- 
     
     // update IPXE menu (/var/www/html/ipxe/menu.ipxe) 
     Route::post('ipxe-menu/update', [IpxeMenuController::class, 'createMenu']);
-    
-    // ============================================
-    // 향후 확장 가능한 구조 (TODO)
-    // ============================================
-    // Route::get('packages', [PackageController::class, 'index']);           // 패키지 목록 조회
-    // Route::post('packages', [PackageController::class, 'store']);         // 패키지 설정 저장
-    // Route::get('network', [NetworkController::class, 'index']);           // 네트워크 설정 조회
-    // Route::post('network', [NetworkController::class, 'store']);          // 네트워크 설정 저장
-    // Route::get('accounts', [AccountController::class, 'index']);           // 계정 정보 조회
-    // Route::post('accounts', [AccountController::class, 'store']);         // 계정 정보 저장
 });
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {

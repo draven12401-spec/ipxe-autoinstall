@@ -32,7 +32,7 @@ class TemplateService
         $templateId = $templateDto->templateId;
         $existing = null;
         $oldFileName = null;
-        
+
         // templateId가 있으면 기존 템플릿 조회 (이름 변경 감지용)
         if ($templateId !== null) {
             $existing = $this->repository->findByTemplateId($templateId);
@@ -40,53 +40,87 @@ class TemplateService
                 $oldFileName = $existing['_fileName'] ?? null;
             }
         }
-        
+
         // 신규 여부 판단: templateId로 찾은 기존 템플릿이 없으면 신규
         $isNew = ($existing === null);
-        
-        // templateId 설정 (신규일 경우 시퀀스 생성)
-        if ($isNew && $templateId === null) {
-            $templateId = (string) $this->repository->getNextSequenceId();
+
+        $needNewPartitionIds = $this->countPartitionsNeedingNewId($templateDto->partitions);
+        $shouldLock = ($isNew && $templateId === null) || $needNewPartitionIds > 0;
+        if ($shouldLock) {
+            $this->repository->lockForCreate();
         }
-        
-        // createdAt 설정 (신규일 경우만)
-        $createdAt = $templateDto->createdAt;
-        if ($isNew) {
-            $createdAt = $now;
-        } elseif ($createdAt === null && $existing !== null) {
-            $createdAt = $existing['createdAt'] ?? $now;
+
+        try {
+            // templateId 설정 (신규일 경우: 기존 JSON들의 templateId 최댓값 + 1)
+            if ($isNew && $templateId === null) {
+                $templateId = (string) $this->repository->getNextSequenceId();
+            }
+
+            // createdAt 설정 (신규일 경우만)
+            $createdAt = $templateDto->createdAt;
+            if ($isNew) {
+                $createdAt = $now;
+            } elseif ($createdAt === null && $existing !== null) {
+                $createdAt = $existing['createdAt'] ?? $now;
+            }
+
+            // partitionId 설정 (글로벌 시퀀스: 전체 파티션 최댓값 기준)
+            $partitions = $this->assignPartitionIds($templateDto->partitions);
+
+            // 새 DTO 생성 (immutable)
+            $finalDto = $templateDto->with(
+                templateId: $templateId,
+                createdAt: $createdAt,
+                modifiedAt: $now,
+                partitions: $partitions
+            );
+
+            // 이름이 변경되었으면 기존 파일 삭제
+            if (!$isNew && $oldFileName !== null && $oldFileName !== $finalDto->name) {
+                $this->repository->delete($oldFileName);
+                Log::info('Deleted old template file due to rename: ' . $oldFileName . ' -> ' . $finalDto->name);
+            }
+
+            // 저장
+            $result = $this->repository->save($finalDto);
+
+            if (!$result) {
+                throw new TemplateStorageException('Failed to save template: ' . $templateDto->name);
+            }
+
+            Log::info(($isNew ? 'Created' : 'Updated') . ' template: ' . $finalDto->name);
+
+            return [
+                'isNew' => $isNew,
+                'template' => $finalDto,
+            ];
+        } finally {
+            if ($shouldLock) {
+                $this->repository->unlockForCreate();
+            }
         }
-        
-        // partitionId 설정 (글로벌 시퀀스)
-        $partitions = $this->assignPartitionIds($templateDto->partitions);
-        
-        // 새 DTO 생성 (immutable)
-        $finalDto = $templateDto->with(
-            templateId: $templateId,
-            createdAt: $createdAt,
-            modifiedAt: $now,
-            partitions: $partitions
-        );
-        
-        // 이름이 변경되었으면 기존 파일 삭제
-        if (!$isNew && $oldFileName !== null && $oldFileName !== $finalDto->name) {
-            $this->repository->delete($oldFileName);
-            Log::info('Deleted old template file due to rename: ' . $oldFileName . ' -> ' . $finalDto->name);
+    }
+
+    /**
+     * 새 partitionId가 필요한 파티션 개수 (null이거나 중복인 경우)
+     */
+    private function countPartitionsNeedingNewId(?array $partitions): int
+    {
+        if ($partitions === null || empty($partitions)) {
+            return 0;
         }
-        
-        // 저장
-        $result = $this->repository->save($finalDto);
-        
-        if (!$result) {
-            throw new TemplateStorageException('Failed to save template: ' . $templateDto->name);
+        $seen = [];
+        $count = 0;
+        foreach ($partitions as $partition) {
+            $id = $partition->partitionId !== null ? (string) $partition->partitionId : null;
+            if ($id === null || in_array($id, $seen, true)) {
+                $count++;
+            }
+            if ($id !== null) {
+                $seen[] = $id;
+            }
         }
-        
-        Log::info(($isNew ? 'Created' : 'Updated') . ' template: ' . $finalDto->name);
-        
-        return [
-            'isNew' => $isNew,
-            'template' => $finalDto,
-        ];
+        return $count;
     }
 
     /**
@@ -102,32 +136,30 @@ class TemplateService
         if ($partitions === null || empty($partitions)) {
             return $partitions;
         }
-        
+
+        $needNewCount = $this->countPartitionsNeedingNewId($partitions);
+        $nextIds = $needNewCount > 0 ? $this->repository->getNextPartitionSequenceIds($needNewCount) : [];
+        $nextIndex = 0;
+
         $result = [];
-        $usedIds = []; // 사용된 partitionId 추적 (문자열 배열)
-        
+        $usedIds = [];
         foreach ($partitions as $partition) {
             $currentPartitionId = $partition->partitionId !== null ? (string) $partition->partitionId : null;
-            
+
             if ($currentPartitionId === null || in_array($currentPartitionId, $usedIds, true)) {
-                // partitionId가 없거나 이미 사용된 ID이면 새로 할당
-                // getNextPartitionSequenceId()는 항상 증가하는 고유한 값을 반환하므로 중복 불가
-                $newId = (string) $this->repository->getNextPartitionSequenceId();
-                
+                $newId = (string) $nextIds[$nextIndex++];
                 Log::debug('TemplateService: Assigning new partitionId ' . $newId . ' to partition: ' . $partition->mountPoint);
-                
                 $result[] = $partition->with(partitionId: $newId);
                 $usedIds[] = $newId;
             } else {
-                // 기존 partitionId가 유효하면 유지
                 Log::debug('TemplateService: Keeping existing partitionId ' . $currentPartitionId . ' for partition: ' . $partition->mountPoint);
                 $result[] = $partition;
                 $usedIds[] = $currentPartitionId;
             }
         }
-        
+
         Log::debug('TemplateService: Assigned partitionIds: ' . implode(', ', $usedIds));
-        
+
         return $result;
     }
 

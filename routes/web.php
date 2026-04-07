@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+
+Route::get('/{any}', function () {
+    return view('app');
+})->where('any', '.*');
+
 // ============================================
 // Auto Install Manager 웹 라우트
 // ============================================

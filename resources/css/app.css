@@ -2,25 +2,38 @@
    PXE Partition Manager - Styles
    ============================================ */
 
+@import "./pages/main-menu.css";
+@import "./pages/ks-menu.css";
+@import "./pages/ks-partition.css";
+
 :root {
-    --bg-primary: #0a0e14;
-    --bg-secondary: #131920;
-    --bg-card: #1a2028;
-    --bg-card-hover: #222a35;
-    --accent-primary: #00d4aa;
-    --accent-secondary: #00a8e8;
-    --accent-warning: #ffb347;
-    --accent-danger: #ff6b6b;
-    --accent-variable: #f0a500;
-    --accent-purple: #b388ff;
-    --text-primary: #e8ecf0;
-    --text-secondary: #8b95a1;
-    --text-muted: #5a6570;
-    --border-color: #2a3540;
-    --shadow-glow: 0 0 40px rgba(0, 212, 170, 0.15);
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 20px;
+    /* Backgrounds */
+    --bg-primary: #f4f5f7;      /* 페이지 전체 배경 */
+    --bg-secondary: #eef0f3;    /* 섹션/패널 배경 */
+    --bg-card: #ffffff;         /* 카드/모달 기본 */
+    --bg-card-hover: #f7f8fa;
+
+    /* Accents */
+    --accent-primary: #0d9488;  /* 살짝 톤다운된 민트 */
+    --accent-secondary: #0284c7;
+    --accent-warning: #f59e0b;
+    --accent-danger: #ef4444;
+    --accent-variable: #b45309;
+    --accent-purple: #7c3aed;
+
+    /* Text */
+    --text-primary: #111827;    /* 거의 검정에 가까운 차콜 */
+    --text-secondary: #4b5563;
+    --text-muted: #9ca3af;
+
+    /* Border & shadow */
+    --border-color: #e1e4ea;
+    --shadow-glow: 0 10px 30px rgba(15, 23, 42, 0.06);
+
+    /* Radius (조금 더 정갈하게 유지) */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
 }
 
 * {
@@ -45,10 +58,8 @@ body::before {
     left: 0;
     width: 100%;
     height: 100%;
-    background: 
-        radial-gradient(ellipse at 20% 20%, rgba(0, 212, 170, 0.08) 0%, transparent 50%),
-        radial-gradient(ellipse at 80% 80%, rgba(0, 168, 232, 0.06) 0%, transparent 50%),
-        linear-gradient(180deg, var(--bg-primary) 0%, #0d1117 100%);
+    /* 기존 네온 그라데이션 배경 제거, 단색 배경 유지 */
+    background: none;
     pointer-events: none;
     z-index: -1;
 }
@@ -156,6 +167,83 @@ body::before {
     .main-grid {
         grid-template-columns: 1fr;
     }
+}
+
+.kickstart-template-section {
+    margin-top: 1rem;
+}
+
+/* Kickstart 캐러셀: 템플릿 관리 / 설정 메뉴 두 덩어리 전환 */
+.kickstart-carousel {
+    margin-top: 1.5rem;
+}
+
+.kickstart-carousel-indicators {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.kickstart-carousel-indicators .carousel-indicator {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: var(--radius-md, 8px);
+    background: var(--bg-card, #fff);
+    color: var(--text-secondary, #64748b);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.kickstart-carousel-indicators .carousel-indicator:hover {
+    background: var(--bg-hover, #f1f5f9);
+    color: var(--text-primary, #0f172a);
+}
+
+.kickstart-carousel-indicators .carousel-indicator.active {
+    background: var(--accent-primary, #0d9488);
+    color: #fff;
+    border-color: var(--accent-primary, #0d9488);
+}
+
+/* 인디케이터와 캐러셀 내용 사이 균등 여백 구분선 */
+.kickstart-carousel-divider {
+    margin: 1.25rem 0;
+    border: none;
+    border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.kickstart-carousel-inner {
+    position: relative;
+    min-height: 280px;
+    margin-top: 1rem;
+}
+
+.kickstart-carousel-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.kickstart-carousel-slide.active {
+    position: relative;
+    opacity: 1;
+    visibility: visible;
+}
+
+.kickstart-section-divider {
+    margin: 2.5rem 0;
+    border: none;
+    border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.kickstart-template-section .section-heading {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: var(--text-primary, #0f172a);
 }
 
 /* ============================================
@@ -686,9 +774,9 @@ body::before {
    ============================================ */
 .partition-header {
     display: grid;
-    grid-template-columns: 2rem 1fr 8rem 7rem 7rem 3rem;
-    gap: 0.5rem;
-    padding: 0.5rem;
+    grid-template-columns: 2rem 1fr 8rem 7rem 7rem 4rem;
+    gap: 0.75rem;
+    padding: 0.7rem 0.5rem;
     border-bottom: 1px solid var(--border-color);
     font-size: 0.7rem;
     font-weight: 500;
@@ -699,10 +787,10 @@ body::before {
 
 .partition-row {
     display: grid;
-    grid-template-columns: 2rem 1fr 8rem 7rem 7rem 3rem;
-    gap: 0.5rem;
+    grid-template-columns: 2rem 1fr 8rem 7rem 7rem 4rem;
+    gap: 0.75rem;
     align-items: center;
-    padding: 0.5rem;
+    padding: 0.7rem 0.5rem;
     border-bottom: 1px solid var(--border-color);
     transition: all 0.2s ease;
 }
@@ -716,30 +804,55 @@ body::before {
     border-color: var(--accent-primary);
 }
 
+.partition-row .partition-icon {
+    font-size: 1.1rem;
+}
+
+.partition-row .partition-mount {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.partition-row .partition-size {
+    color: var(--text-primary);
+}
+
+.partition-row .partition-fs {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
 .partition-row .row-type {
-    font-size: 0.65rem;
-    padding: 0.15rem 0.35rem;
+    font-size: 0.7rem;
+    padding: 0.25rem 0.6rem;
     border-radius: 4px;
     text-align: center;
-    font-weight: 500;
+    font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    display: inline-block;
 }
 
 .row-type.standard {
-    background: rgba(0, 168, 232, 0.15);
+    background: rgba(0, 168, 232, 0.2);
     color: var(--accent-secondary);
 }
 
 .row-type.required {
-    background: rgba(255, 179, 71, 0.15);
+    background: rgba(255, 179, 71, 0.25);
     color: var(--accent-warning);
 }
 
 .row-type.lvm {
-    background: rgba(138, 43, 226, 0.15);
+    background: rgba(138, 43, 226, 0.2);
     color: var(--accent-purple);
+}
+
+.partition-disk {
+    color: var(--accent-variable);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
 }
 
 /* ============================================
@@ -900,33 +1013,44 @@ body::before {
 }
 
 /* VG List in Modal */
+.vg-list-section {
+    margin-top: 1rem;
+}
+
+.vg-list-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
 .vg-list {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
 }
 
 .vg-list-item {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: 0.75rem 1rem;
+    justify-content: space-between;
+    padding: 0.875rem 1rem;
     background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    border-bottom: 1px solid var(--border-color);
     transition: all 0.2s ease;
 }
 
+.vg-list-item:last-child {
+    border-bottom: none;
+}
+
 .vg-list-item:hover {
-    border-color: var(--accent-purple);
-}
-
-.vg-list-item-icon {
-    font-size: 1.2rem;
-}
-
-.vg-list-item-info {
-    flex: 1;
+    background: var(--bg-card-hover);
 }
 
 .vg-list-item-name {
@@ -934,31 +1058,15 @@ body::before {
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.9rem;
     color: var(--accent-purple);
-}
-
-.vg-list-item-meta {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    margin-top: 2px;
-}
-
-.vg-list-item-meta span {
-    margin-right: 1rem;
-}
-
-.vg-list-item-pv {
-    color: var(--accent-secondary);
-}
-
-.vg-list-item-disk {
-    color: var(--accent-warning);
+    flex: 1;
 }
 
 .vg-list-empty {
     text-align: center;
     padding: 2rem;
     color: var(--text-muted);
-    font-size: 0.9rem;
+    font-size: 0.85rem;
+    background: var(--bg-secondary);
 }
 
 /* ============================================
@@ -1126,6 +1234,16 @@ body::before {
     font-size: 0.75rem;
 }
 
+/* Section placeholder (Packages 페이지 등 슬롯 예정 영역) */
+.section-placeholder {
+    padding: 1rem;
+    margin: 0.5rem 0;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
 .tip-box-info {
     background: rgba(0, 168, 232, 0.05);
     border-left-color: var(--accent-secondary);
@@ -1140,32 +1258,34 @@ body::before {
     display: flex;
     gap: 0.25rem;
     justify-content: flex-end;
+    align-items: center;
 }
 
 .btn-icon {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     padding: 0;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.85rem;
-    border-radius: 4px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
+    font-size: 0.9rem;
+    border-radius: 5px;
+    background: transparent;
+    border: 1px solid transparent;
     color: var(--text-secondary);
     cursor: pointer;
     transition: all 0.2s ease;
 }
 
 .btn-icon:hover {
-    border-color: var(--accent-primary);
-    color: var(--accent-primary);
+    background: var(--bg-secondary);
+    border-color: var(--border-color);
 }
 
 .btn-icon.btn-edit:hover {
     border-color: var(--accent-secondary);
     color: var(--accent-secondary);
+    background: rgba(0, 168, 232, 0.1);
 }
 
 .btn-icon.btn-delete:hover {
@@ -1176,11 +1296,113 @@ body::before {
 
 /* Grow badge */
 .grow-badge {
-    font-size: 0.65rem;
-    padding: 0.15rem 0.4rem;
-    background: rgba(0, 212, 170, 0.15);
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    background: rgba(0, 212, 170, 0.2);
     color: var(--accent-primary);
     border-radius: 4px;
+    white-space: nowrap;
+    font-weight: 500;
+    display: inline-block;
+}
+
+/* ============================================
+   Volume Group Section
+   ============================================ */
+.vg-line {
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.vg-line:first-child {
+    margin-top: 0;
+}
+
+.tree-vg-name {
+    color: #10b981;
+    font-weight: 600;
+    margin-right: 8px;
+}
+
+.tree-lv-name {
+    color: #8b5cf6;
+    font-weight: 500;
+    margin-right: 8px;
+}
+
+.tree-lv-count {
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+.tree-lv-count.empty {
+    color: #9ca3af;
+    font-style: italic;
+}
+
+.empty-state {
+    padding: 16px 0;
+}
+
+.tree-empty {
+    color: #9ca3af;
+    font-style: italic;
+}
+
+.vg-group {
+    margin-top: 24px;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.vg-group:first-child {
+    margin-top: 16px;
+}
+
+.vg-group-header {
+    background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #374151;
+}
+
+.vg-icon {
+    font-size: 1.125rem;
+}
+
+.vg-name {
+    color: #10b981;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.partition-lv-name {
+    color: #8b5cf6;
+    font-weight: 500;
+}
+
+.partition-list {
+    background: #1f2937;
+}
+
+/* VG Section Grid Override */
+.vg-header-grid {
+    grid-template-columns: 2rem 1fr 8rem 7rem 7rem 10rem !important;
+}
+
+.vg-row-grid {
+    grid-template-columns: 2rem 1fr 8rem 7rem 7rem 10rem !important;
+}
+
+.partition-disk {
+    color: var(--accent-variable);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
