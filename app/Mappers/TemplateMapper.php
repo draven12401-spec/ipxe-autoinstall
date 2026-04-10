@@ -2,6 +2,7 @@
 
 namespace App\Mappers;
 
+use App\Dto\PartitionDto;
 use App\Dto\TemplateDto;
 use App\Models\Template;
 use App\Models\TemplatePartition;
@@ -50,6 +51,16 @@ final class TemplateMapper
             'packages_json' => JsonFieldNormalizer::packagesToDbJson($dto->packages),
             'network_json' => JsonFieldNormalizer::networkToDbJson($dto->network),
         ];
+    }
+
+    /**
+     * Repository 파티션 diff용 — PartitionMapper.toDbRow 위임.
+     *
+     * @return array<string, mixed>
+     */
+    public function partitionToDbRow(PartitionDto $dto, int $templateId, int $sortOrder): array
+    {
+        return $this->partitions->toDbRow($dto, $templateId, $sortOrder);
     }
 
     /**

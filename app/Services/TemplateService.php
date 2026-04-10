@@ -2,11 +2,15 @@
 
 namespace App\Services;
 
+
+use DateTimeImmutable;
+use DateTimeInterface;
 use App\Dto\TemplateDto;
 use App\Repositories\TemplateRepository;
 use App\Exceptions\TemplateNotFoundException;
 use App\Exceptions\TemplateStorageException;
 use Illuminate\Support\Facades\Log;
+
 
 /**
  * 템플릿 비즈니스 로직 서비스
@@ -26,8 +30,8 @@ class TemplateService
      * @return array ['isNew' => bool, 'template' => TemplateDto]
      * @throws TemplateStorageException
      */
-    public function save(TemplateDto $templateDto): array
-    {
+    public function save(TemplateDto $templateDto, 
+                        ?DateTimeInterface $lastKnownUpdatedAt = null): array {
         $now = date('Y-m-d H:i');
         $templateId = $templateDto->templateId;
         $existing = null;
