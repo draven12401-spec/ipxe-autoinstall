@@ -194,7 +194,11 @@ export const useTemplateStore = defineStore('templates', {
             try {
                 const result = await fetch(`/api/kickstart/templates/${templateId}`, {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
                     body: JSON.stringify(payload),
                 })
 

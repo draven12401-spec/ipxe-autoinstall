@@ -10,8 +10,8 @@ namespace App\Dto;
 final class DiskAssignmentDto
 {
     public function __construct(
-        public readonly DiskDto $osDisk,
-        public readonly ?DiskDto $dataDisk = null,
+        public readonly DeployTargetDiskDto $osDisk,
+        public readonly ?DeployTargetDiskDto $dataDisk = null,
     ) {}
 
     /**
@@ -54,7 +54,7 @@ final class DiskAssignmentDto
      * 3. 기타 scsi-로 시작하는 이름
      * 4. 첫 번째 이름
      */
-    private function getDiskPath(DiskDto $disk): string
+    private function getDiskPath(DeployTargetDiskDto $disk): string
     {
         $byIdNames = $disk->byIdNames;
 

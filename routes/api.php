@@ -13,7 +13,6 @@
 */
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PreviewCodeController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\IpxeMenuController;
 use Illuminate\Http\Request;
@@ -30,14 +29,16 @@ Route::prefix('kickstart')->group(function () {
     Route::delete('templates', [TemplateController::class, 'delete']);
 
     // templates/{templateId}/include
-    Route::get('templates/{templateId}/preview', [PreviewCodeController::class, 'preview']); 
-    Route::post('templates/render', [TemplateController::class, 'handlerRender']);
+    Route::get('templates/{templateId}/preview', [TemplateController::class, 'preview']); 
+    Route::post('templates/deploy', [TemplateController::class, 'deploy']);
     
-    // update IPXE menu (/var/www/html/ipxe/menu.ipxe) 
-    Route::post('ipxe-menu/update', [IpxeMenuController::class, 'createMenu']);
 });
+
+// iPXE menu script Endpoint 
+Route::get('ipxe/menu.ipxe', [IpxeMenuController::class, 'createMenu'])->name('ipxe.menu');
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
+
 Route::get('test-auto-reload', function() { return response()->json(['message' => '자동 반영 테스트 - ' . date('Y-m-d H:i:s')]); });

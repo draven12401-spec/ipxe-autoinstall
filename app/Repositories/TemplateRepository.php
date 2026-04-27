@@ -2,7 +2,9 @@
 
 namespace App\Repositories;
 
+
 use Carbon\Carbon;
+use DateTimeInterface;
 use App\Contracts\TemplateRepositoryInterface;
 use App\Models\Template;
 use App\Models\TemplatePartition;
@@ -11,17 +13,28 @@ use App\Dto\TemplateDto;
 use App\Dto\PartitionDto;
 use Illuminate\Support\Facades\DB;
 
+
 /**
- * TemplateRepository (DB)
+ * DB Based Template Repository
+ *
+ * Template Eloquent Model & Partition Sync
  */
 class TemplateRepository implements TemplateRepositoryInterface
 {
+    /**
+     * @param TemplateMapper $mapper 엔티티 ↔ DTO 매핑
+     */
     public function __construct(
         private readonly TemplateMapper $mapper,
     ) {}
 
-    public function findAll(): array {
-
+    /**
+     * 저장된 모든 템플릿을 조회.
+     *
+     * @return list<TemplateDto>
+     */
+    public function findAll(): array
+    {
         $models = Template::with('partitions')
             ->orderByDesc('updated_at')
             ->get();
@@ -29,32 +42,57 @@ class TemplateRepository implements TemplateRepositoryInterface
         return $models
             ->map(fn (Template $template) => $this->mapper->toDto($template))
             ->all();
-    }
+    } // findAll()
 
-    public function findById(string $templateId): ?TemplateDto {
-
-        if(!ctype_digit($templateId)) {
-            return null; 
+    /**
+     * PK(templateId)로 템플릿을 조회.
+     *
+     * @param string $templateId
+     * @return TemplateDto|null 숫자가 아니거나 없으면 null
+     */
+    public function findById(string $templateId): ?TemplateDto
+    {
+        if (!ctype_digit($templateId)) {
+            return null;
         }
 
         $template = Template::with('partitions')->find((int) $templateId);
 
-        return $template ? $this->mapper->toDto($template) : null; 
-    }
+        return $template ? $this->mapper->toDto($template) : null;
+    } // findById()
 
-    public function findByName(string $name): ?TemplateDto {
-
+    /**
+     * 이름으로 템플릿을 조회.
+     *
+     * @param string $name
+     * @return TemplateDto|null
+     */
+    public function findByName(string $name): ?TemplateDto
+    {
         $template = Template::with('partitions')->where('name', $name)->first();
 
         return $template ? $this->mapper->toDto($template) : null;
-    }
+    } // findByName()
 
-    public function exists(string $name): bool {
+    /**
+     * 이름으로 템플릿 존재 여부를 반환.
+     *
+     * @param string $name
+     * @return bool
+     */
+    public function exists(string $name): bool
+    {
         return Template::where('name', $name)->exists();
-    }
+    } // exists()
 
-    public function delete(string $templateId): bool {
-
+    /**
+     * PK(templateId)로 템플릿을 삭제.
+     *
+     * @param string $templateId
+     * @return bool 삭제 성공 여부
+     */
+    public function delete(string $templateId): bool
+    {
         if (!ctype_digit($templateId)) {
             return false;
         }
@@ -62,29 +100,33 @@ class TemplateRepository implements TemplateRepositoryInterface
         return (bool) DB::transaction(function () use ($templateId) {
             $template = Template::find((int) $templateId);
             if ($template === null) {
-                return false; 
+                return false;
             }
             // FK cascade delete
             $template->delete();
 
             return true;
         });
-    }
+    } // delete()
 
-    /** 
-     * create : templateId 비어있음. -> INSERT 후 PK 반영
-     * update : templateId 있음. -> UPDATE + Optimistic Lock + Partition Diff
+    /**
+     * 템플릿을 저장. (신규 생성 또는 수정)
+     *
+     * create : templateId 비어 있음 → INSERT 후 PK 반영
+     * update : templateId 있음 → UPDATE + 낙관적 잠금 + 파티션 diff
+     *
+     * @param TemplateDto $templateDto
+     * @param DateTimeInterface|null $lastKnownUpdatedAt 수정 시 낙관적 잠금 기준 시각
      * @return array{isNew: bool}
      */
-    public function save(TemplateDto $templateDto, 
-                        ?\DateTimeInterface $lastKnownUpdatedAt = null): array 
-    {
+    public function save(TemplateDto $templateDto,
+                        ?DateTimeInterface $lastKnownUpdatedAt = null): array {
         return DB::transaction(function () use ($templateDto, $lastKnownUpdatedAt) {
             $isNew = $templateDto->templateId === null || $templateDto->templateId === '';
 
             // Create
             if ($isNew) {
-                $template = new Template(); // Eloquent Model 
+                $template = new Template(); // Eloquent Model
                 $template->fill($this->mapper->templateAttributesFromDto($templateDto));
                 $template->save();
 
@@ -121,25 +163,28 @@ class TemplateRepository implements TemplateRepositoryInterface
                 ->all();
 
             $this->syncPartitions($templateId, $templateDto->partitions ?? [], $existingPartitionIds);
+
             return [
-                'isNew' => false, 
+                'isNew' => false,
             ];
         }); // return DB transaction
     } // save()
 
-    /** 
+    /**
+     * 파티션 목록을 요청 본문과 동기화.
+     *
      * - 배열 순서대로 sort_order 0..n
-     * - partitionId가 기존 템플릿의 PK와 일치 : UPDATE
-     * - 일치하지 않거나 기존 목록에 없음 : INSERT
-     * - 기존 PK 중, 요청에 없음 : DELETE 
-     * 
+     * - partitionId가 기존 템플릿의 PK와 일치: UPDATE
+     * - 일치하지 않거나 기존 목록에 없음: INSERT
+     * - 기존 PK 중 요청에 없음: DELETE
+     *
      * @param list<PartitionDto|mixed> $partitions
      * @param list<int> $existingPartitionIds
      */
-    private function syncPartitions(int $templateId, 
-                                    array $partitions, 
-                                    array $existingPartitionIds): void {
-    
+    private function syncPartitions(int $templateId,
+                                    array $partitions,
+                                    array $existingPartitionIds): void
+    {
         $requestIds = [];
         foreach (array_values($partitions) as $index => $partition) {
             if (!$partition instanceof PartitionDto) {
@@ -155,7 +200,7 @@ class TemplateRepository implements TemplateRepositoryInterface
 
             $partitionId = $partition->partitionId !== null && $partition->partitionId !== ''
                 ? (int) $partition->partitionId
-                : null; 
+                : null;
 
             $partitionRow = $this->mapper->partitionToDbRow($partition, $templateId, $index);
 
@@ -164,7 +209,7 @@ class TemplateRepository implements TemplateRepositoryInterface
                 TemplatePartition::where('id', $partitionId)
                     ->where('template_id', $templateId)
                     ->update(array_merge($partitionRow, ['updated_at' => now()]));
-                
+
                 $requestIds[] = $partitionId;
             // INSERT
             } else {
@@ -173,9 +218,9 @@ class TemplateRepository implements TemplateRepositoryInterface
                 $newPartitionRow->template_id = $templateId;
                 $newPartitionRow->save();
                 $requestIds[] = (int) $newPartitionRow->id;
-            } 
-        } // foreach ()    
-        
+            }
+        } // foreach
+
         $toDelete = array_diff($existingPartitionIds, $requestIds);
         if ($toDelete !== []) {
             TemplatePartition::where('template_id', $templateId)
@@ -184,4 +229,4 @@ class TemplateRepository implements TemplateRepositoryInterface
         }
     } // syncPartitions()
 
-} // class TemplateRepository
+} // TemplateRepository

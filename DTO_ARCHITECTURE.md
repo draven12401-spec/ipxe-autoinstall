@@ -140,7 +140,7 @@ final class TemplateDto
 - `app/Http/Requests/Template/StoreTemplateRequest.php`
 - `app/Http/Requests/Template/DeleteTemplateRequest.php`
 - `app/Http/Requests/Template/GetTemplateRequest.php`
-- `app/Http/Requests/Template/RenderTemplateRequest.php`
+- `app/Http/Requests/Template/DeployTemplateRequest.php`
 
 **구현 예시**:
 ```php

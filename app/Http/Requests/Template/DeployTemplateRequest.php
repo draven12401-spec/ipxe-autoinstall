@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
-class RenderTemplateRequest extends FormRequest
+class DeployTemplateRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -15,7 +15,7 @@ class RenderTemplateRequest extends FormRequest
 
     public function rules(): array
     {
-        // render는 raw text body를 받으므로 기본 검증만 수행
+        // deploy는 raw text body를 받으므로 기본 검증만 수행
         return [
             // body는 getContent()로 직접 접근하므로 여기서는 최소한의 검증만
         ];

@@ -1,6 +1,6 @@
 <?php
 /**
- * ConvertToKsCodeService 테스트 스크립트
+ * DeployKickstartCodeBuilderService 테스트 스크립트
  * 
  * 실행: php tests/test_ks_code_service.php
  */
@@ -12,9 +12,9 @@ $app = require_once __DIR__ . '/../bootstrap/app.php';
 $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 use App\Dto\PartitionDto;
-use App\Services\ConvertToKsCodeService;
+use App\Services\DeployKickstartCodeBuilderService;
 
-echo "=== ConvertToKsCodeService 테스트 ===\n\n";
+echo "=== DeployKickstartCodeBuilderService 테스트 ===\n\n";
 
 // 테스트 케이스 1: OS 디스크만 (Standard + LVM 혼합)
 echo "[ 테스트 1: OS 디스크만 (Standard + LVM) ]\n";
@@ -61,7 +61,7 @@ $partitions1 = [
     ),
 ];
 
-$service = new ConvertToKsCodeService();
+$service = new DeployKickstartCodeBuilderService();
 $result1 = $service->createKickstartCode($partitions1);
 
 echo $result1 . "\n";

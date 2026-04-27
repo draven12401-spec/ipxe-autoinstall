@@ -3,11 +3,11 @@
 namespace App\Dto;
 
 /**
- * 디스크 정보 DTO
- * 
+ * 배포 대상 디스크 정보 DTO
+ *
  * lsblk + by-id 정보를 결합한 디스크 정보를 나타냅니다.
  */
-final class DiskDto
+final class DeployTargetDiskDto
 {
     public function __construct(
         public readonly string $kernelName,      // sda, sdb, nvme0n1, ...
@@ -17,7 +17,7 @@ final class DiskDto
     ) {}
 
     /**
-     * 배열에서 DiskDto 생성
+     * 배열에서 DeployTargetDiskDto 생성
      */
     public static function fromArray(array $data): self
     {
@@ -44,7 +44,7 @@ final class DiskDto
 
     /**
      * HCTL 파싱하여 배열로 반환
-     * 
+     *
      * @return array|null [host, channel, target, lun] 또는 null
      */
     public function parseHctl(): ?array
@@ -106,9 +106,8 @@ final class DiskDto
      */
     public function isValidDisk(): bool
     {
-        return !$this->isVirtualDevice() 
-            && !$this->isUsbDevice() 
+        return !$this->isVirtualDevice()
+            && !$this->isUsbDevice()
             && !empty($this->byIdNames);
     }
 }
-

@@ -7,6 +7,21 @@ const route = useRoute()
 const ui = useUiStore()
 const templateStore = useTemplateStore()
 
+function formatDateTime(value) {
+    if (!value) return '-'
+
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return value
+
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    const hours = String(date.getHours()).padStart(2, '0')
+    const minutes = String(date.getMinutes()).padStart(2, '0')
+
+    return `${year}-${month}-${day} ${hours}:${minutes}`
+}
+
 /** /kickstart 일 때만 생성·삭제 버튼 표시, 그 외(파티션 등)는 "템플릿 관리로 이동"만 */
 const isManageRoute = () => route.path === '/kickstart'
 
@@ -37,7 +52,7 @@ function openDeleteModal(item) {
                 </router-link>
             </template>
         </div>
-        <div class="card-body">
+        <div class="card-body template-list">
             <div v-for="item in templateStore.items"
                 :key="item.templateId"
                 class="template-item"
@@ -65,10 +80,10 @@ function openDeleteModal(item) {
                     </button>
                 </div>
                 <div class="template-meta">
-                    <span>📅 생성: {{ item.createdAt }}</span>
+                    <span>📅 생성: {{ formatDateTime(item.createdAt) }}</span>
                 </div>
                 <div class="template-meta">
-                    <span>✏️ 수정: {{ item.modifiedAt }}</span>
+                    <span>✏️ 수정: {{ formatDateTime(item.modifiedAt) }}</span>
                 </div>
             </div> <!-- v-for="item in templateStore.items" -->  
         </div>

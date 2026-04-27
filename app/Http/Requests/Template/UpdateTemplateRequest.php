@@ -18,9 +18,9 @@ class UpdateTemplateRequest extends FormRequest
             // Server managed fields - URL에서 가져옴
             'templateId' => ['prohibited'],
             'createdAt' => ['prohibited'],
-            'modifiedAt' => ['prohibited'],
 
             // 클라이언트 입력 필드
+            'modifiedAt' => ['required', 'date'], // Optimistic Lock: GET 응답의 modifiedAt과 동일해야 함
             'name' => ['required', 'string', 'max:255'],
             'tag' => ['required', 'string', 'in:db,web,app'],
             'hostname' => ['nullable', 'string', 'max:255'],
@@ -43,13 +43,15 @@ class UpdateTemplateRequest extends FormRequest
             // network (추후 구현 예정)
             'network' => ['nullable', 'array'],
 
-            // createdAt, modifiedAt, templateId는 서버에서 자동 설정됩니다 (body에서 금지)
+            // templateId·createdAt는 URL/서버 전용 (templateId는 toDto에서 주입)
         ];
     }
 
     public function messages(): array
     {
         return [
+            'modifiedAt.required' => '수정 시 마지막으로 조회한 수정 시각(modifiedAt)이 필요합니다.',
+            'modifiedAt.date' => 'modifiedAt은 유효한 날짜 형식이어야 합니다.',
             'name.required' => '템플릿 이름은 필수입니다.',
             'name.max' => '템플릿 이름은 255자를 초과할 수 없습니다.',
             'tag.required' => '태그는 필수입니다.',

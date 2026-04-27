@@ -7,33 +7,39 @@
 @import "./pages/ks-partition.css";
 
 :root {
-    /* Backgrounds */
-    --bg-primary: #f4f5f7;      /* 페이지 전체 배경 */
-    --bg-secondary: #eef0f3;    /* 섹션/패널 배경 */
-    --bg-card: #ffffff;         /* 카드/모달 기본 */
-    --bg-card-hover: #f7f8fa;
+    /* Backgrounds - retro black theme */
+    --bg-primary: #05070d;      /* 페이지 전체 배경 */
+    --bg-secondary: #0c111b;    /* 섹션/패널 배경 */
+    --bg-card: #101827;         /* 카드/모달 기본 */
+    --bg-card-hover: #132036;
 
     /* Accents */
-    --accent-primary: #0d9488;  /* 살짝 톤다운된 민트 */
-    --accent-secondary: #0284c7;
+    --accent-primary: #2dd4bf;
+    --accent-secondary: #38bdf8;
     --accent-warning: #f59e0b;
-    --accent-danger: #ef4444;
-    --accent-variable: #b45309;
-    --accent-purple: #7c3aed;
+    --accent-danger: #f87171;
+    --accent-variable: #fb923c;
+    --accent-purple: #a78bfa;
 
     /* Text */
-    --text-primary: #111827;    /* 거의 검정에 가까운 차콜 */
-    --text-secondary: #4b5563;
-    --text-muted: #9ca3af;
+    --text-primary: #e2ecff;
+    --text-secondary: #b4c3dc;
+    --text-muted: #7f93b0;
 
     /* Border & shadow */
-    --border-color: #e1e4ea;
-    --shadow-glow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    --border-color: #1e2f4a;
+    --shadow-glow: 0 0 0 1px rgba(23, 40, 66, 0.9);
 
-    /* Radius (조금 더 정갈하게 유지) */
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 16px;
+    /* Radius (Win98-like sharp corners) */
+    --radius-sm: 1px;
+    --radius-md: 2px;
+    --radius-lg: 3px;
+
+    /* Win98-style bevel borders */
+    --bevel-light: #d7e8ff;
+    --bevel-mid: #33517a;
+    --bevel-dark: #09101a;
+    --btn-text-dark: #06111f;
 }
 
 * {
@@ -68,7 +74,7 @@ body::before {
    Header
    ============================================ */
 .header {
-    background: rgba(19, 25, 32, 0.8);
+    background: rgba(7, 12, 20, 0.9);
     backdrop-filter: blur(20px);
     border-bottom: 1px solid var(--border-color);
     padding: 1rem 2rem;
@@ -94,7 +100,7 @@ body::before {
 .logo-icon {
     width: 42px;
     height: 42px;
-    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    background: var(--accent-primary);
     border-radius: var(--radius-sm);
     display: flex;
     align-items: center;
@@ -105,11 +111,8 @@ body::before {
 .logo-text {
     font-size: 1.1rem;
     font-weight: 600;
-    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--accent-primary);
     white-space: nowrap;
-    background-clip: text;
 }
 
 .header-status {
@@ -251,8 +254,12 @@ body::before {
    ============================================ */
 .card {
     background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
+    border: 1px solid var(--bevel-dark);
+    border-top-color: var(--bevel-mid);
+    border-left-color: var(--bevel-mid);
+    border-right-color: #070d16;
+    border-bottom-color: #070d16;
+    border-radius: 0;
     overflow: hidden;
 }
 
@@ -280,7 +287,7 @@ body::before {
 
 .card-title .count-badge {
     background: var(--accent-primary);
-    color: var(--bg-primary);
+    color: var(--btn-text-dark);
     font-size: 0.75rem;
     padding: 0.15rem 0.5rem;
     border-radius: 10px;
@@ -299,8 +306,8 @@ body::before {
     align-items: center;
     gap: 8px;
     padding: 0.5rem 1rem;
-    background: linear-gradient(135deg, rgba(138, 43, 226, 0.2), rgba(138, 43, 226, 0.1));
-    border: 1px solid rgba(138, 43, 226, 0.4);
+    background: rgba(167, 139, 250, 0.14);
+    border: 1px solid rgba(167, 139, 250, 0.45);
     border-radius: var(--radius-sm);
     color: var(--accent-purple);
     font-size: 0.85rem;
@@ -310,9 +317,9 @@ body::before {
 }
 
 .btn-vg-manage:hover {
-    background: linear-gradient(135deg, rgba(138, 43, 226, 0.3), rgba(138, 43, 226, 0.15));
+    background: rgba(167, 139, 250, 0.24);
     border-color: var(--accent-purple);
-    box-shadow: 0 4px 15px rgba(138, 43, 226, 0.2);
+    box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.25);
 }
 
 .vg-count {
@@ -330,20 +337,22 @@ body::before {
 .template-list {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 1rem;
     max-height: calc(100vh - 280px);
     overflow-y: auto;
 }
 
+/* 스크롤 가능한 flex 컬럼 안에서 기본 flex-shrink: 1 때문에 카드 높이가 눌려 내용이 잘림 */
 .template-item {
+    flex-shrink: 0;
     background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
+    border: 1px solid #213554;
     border-radius: var(--radius-sm);
-    padding: 1rem;
+    padding: 1.125rem 1.25rem;
     cursor: pointer;
     transition: all 0.3s ease;
     position: relative;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .template-item::before {
@@ -352,7 +361,7 @@ body::before {
     left: 0;
     top: 0;
     bottom: 0;
-    width: 3px;
+    width: 2px;
     background: var(--accent-primary);
     opacity: 0;
     transition: opacity 0.3s ease;
@@ -360,7 +369,7 @@ body::before {
 
 .template-item:hover {
     background: var(--bg-card-hover);
-    border-color: var(--accent-primary);
+    border-color: #3a5f8f;
 }
 
 .template-item:hover::before {
@@ -368,8 +377,9 @@ body::before {
 }
 
 .template-item.active {
+    background: #18263c;
     border-color: var(--accent-primary);
-    box-shadow: var(--shadow-glow);
+    box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.45);
 }
 
 .template-item.active::before {
@@ -392,7 +402,8 @@ body::before {
 .template-badge {
     font-size: 0.65rem;
     padding: 0.2rem 0.5rem;
-    border-radius: 10px;
+    border-radius: 0;
+    border: 1px solid currentColor;
     font-weight: 500;
 }
 
@@ -459,8 +470,8 @@ body::before {
 .form-input {
     width: 100%;
     padding: 0.7rem 0.875rem;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
+    background: #0a1220;
+    border: 1px solid #2d4568;
     border-radius: var(--radius-sm);
     color: var(--text-primary);
     font-family: 'JetBrains Mono', monospace;
@@ -471,7 +482,7 @@ body::before {
 .form-input:focus {
     outline: none;
     border-color: var(--accent-primary);
-    box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.5);
 }
 
 .form-input::placeholder {
@@ -552,45 +563,50 @@ body::before {
     justify-content: center;
     gap: 6px;
     padding: 0.7rem 1.25rem;
-    border: none;
+    border: 1px solid var(--bevel-dark);
+    border-top-color: var(--bevel-light);
+    border-left-color: var(--bevel-light);
+    border-right-color: var(--bevel-dark);
+    border-bottom-color: var(--bevel-dark);
     border-radius: var(--radius-sm);
     font-family: 'Outfit', sans-serif;
     font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.1), inset -1px -1px 0 rgba(0, 0, 0, 0.4);
 }
 
 .btn-primary {
-    background: linear-gradient(135deg, var(--accent-primary), #00b894);
-    color: var(--bg-primary);
+    background: #2dd4bf;
+    color: var(--btn-text-dark);
 }
 
 .btn-primary:hover {
-    box-shadow: 0 8px 25px rgba(0, 212, 170, 0.35);
-    transform: translateY(-2px);
+    background: #45e7d3;
+    transform: translateY(-1px);
 }
 
 .btn-secondary {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    color: var(--text-primary);
+    background: #1b2a42;
+    color: #dbe9ff;
 }
 
 .btn-secondary:hover {
-    border-color: var(--accent-primary);
-    background: var(--bg-card-hover);
+    border-top-color: #ebf4ff;
+    border-left-color: #ebf4ff;
+    border-right-color: #08101a;
+    border-bottom-color: #08101a;
+    background: #263a58;
 }
 
 .btn-danger {
-    background: rgba(255, 107, 107, 0.15);
-    color: var(--accent-danger);
-    border: 1px solid transparent;
+    background: #f87171;
+    color: #24080a;
 }
 
 .btn-danger:hover {
-    background: rgba(255, 107, 107, 0.25);
-    border-color: var(--accent-danger);
+    background: #fb8c8c;
 }
 
 .btn-sm {
@@ -907,7 +923,7 @@ body::before {
 }
 
 .modal-header-danger {
-    background: linear-gradient(135deg, rgba(255, 107, 107, 0.15), rgba(255, 107, 107, 0.05));
+    background: rgba(248, 113, 113, 0.12);
     border-bottom-color: rgba(255, 107, 107, 0.3);
 }
 
@@ -1361,7 +1377,7 @@ body::before {
 }
 
 .vg-group-header {
-    background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+    background: #121b2a;
     padding: 12px 16px;
     display: flex;
     align-items: center;
@@ -1405,4 +1421,3 @@ body::before {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-

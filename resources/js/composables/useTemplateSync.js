@@ -12,10 +12,10 @@ import { usePackageStore } from '@/stores/packageStore'
 export function useTemplateSync() {
     /**
      * 여러 Store의 데이터를 템플릿에 병합하여 PUT /api/kickstart/templates/:id 요청용 payload 생성
-     * 서버 관리 필드(templateId, createdAt, modifiedAt)는 제외하고, 백엔드 UpdateTemplateRequest가 허용하는 필드만 포함
+     * UpdateTemplateRequest의 optimistic lock 검증을 위해 modifiedAt은 반드시 포함한다.
      *
      * @param {Object} template - 병합할 기본 템플릿 객체
-     * @returns {Object} 수정 API 요청 body (name, tag, hostname, rootPwd, partitions, packages, network 만)
+     * @returns {Object} 수정 API 요청 body
      */
     function mergeStoreData(template) {
         const partitionStore = usePartitionStore()
@@ -30,6 +30,7 @@ export function useTemplateSync() {
         const payload = {
             name: template.name ?? '',
             tag: template.tag ?? 'web',
+            modifiedAt: template.modifiedAt ?? null,
             hostname: template.hostname ?? null,
             rootPwd: template.rootPwd ?? null,
             partitions,

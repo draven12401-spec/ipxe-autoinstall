@@ -9,7 +9,7 @@ use App\Dto\NetworkDto;
 use App\Dto\PackagesDto;
 use Illuminate\Support\Facades\Log;
 
-class PreviewCodeService
+class PreviewService
 {
     public function __construct(
         private TemplateService $templateService

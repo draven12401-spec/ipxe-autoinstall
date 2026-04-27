@@ -137,9 +137,13 @@ class Handler extends ExceptionHandler
             ], $e->getStatusCode());
         }
 
-        // ValidationException은 Laravel이 자동으로 처리 (422)
+        // API 요청에서 ValidationException이 redirect로 빠지지 않게 JSON으로 고정
         if ($e instanceof ValidationException) {
-            return parent::render($request, $e);
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors(),
+            ], 422);
         }
 
         // 그 외 예외는 부모 클래스가 처리

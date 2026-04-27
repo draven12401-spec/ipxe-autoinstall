@@ -141,9 +141,9 @@ sequenceDiagram
     participant Controller as TemplateController
     participant Storage as 파일 스토리지
     
-    Initrd->>Route: POST /api/kickstart/templates/render?action=render<br/>Plain text body
+    Initrd->>Route: POST /api/kickstart/templates/deploy<br/>Plain text body
     Note over Initrd: ===CMDLINE===<br/>===LSBLK===<br/>===BY-ID===
-    Route->>Controller: handlerRender()
+    Route->>Controller: deploy()
     Controller->>Controller: filterValidDisks()<br/>디스크 필터링
     Controller->>Controller: convertToJsonFormat()<br/>템플릿 이름 추출
     Controller->>Storage: loadTemplate()<br/>템플릿 파일 로드
@@ -226,7 +226,7 @@ sequenceDiagram
 - **주요 라우트**:
   - `GET /api/kickstart/templates` - 템플릿 목록 조회
   - `POST /api/kickstart/templates` - 템플릿 생성/수정
-  - `POST /api/kickstart/templates/render` - 템플릿 렌더링
+  - `POST /api/kickstart/templates/deploy` - 템플릿 배포
   - `DELETE /api/kickstart/templates` - 템플릿 삭제
   - `POST /api/kickstart/ipxe-menu/update` - PXE 메뉴 업데이트
 
@@ -236,7 +236,7 @@ sequenceDiagram
   - `handlerGet()` - 템플릿 목록 조회
   - `handlerPost()` - 템플릿 생성/수정 또는 렌더링 라우팅
   - `handlerDelete()` - 템플릿 삭제
-  - `handlerRender()` - 설치 시 Kickstart 코드 생성
+  - `deploy()` - 설치 시 Kickstart 코드 생성
   - `saveTemplate()` - 템플릿 파일 저장
   - `loadTemplate()` - 템플릿 파일 로드
   - `filterValidDisks()` - 디스크 필터링

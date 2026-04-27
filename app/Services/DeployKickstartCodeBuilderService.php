@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
  * 
  * @see resources/js/ks-partition.js의 createKickstartCode() 로직 참고
  */
-class ConvertToKsCodeService
+class DeployKickstartCodeBuilderService
 {
     /**
      * Repository 설정 코드 생성
