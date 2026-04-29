@@ -80,12 +80,13 @@ goto {{ '${selected}' }}
 :{{ $templateMenuId }}
 echo
 echo ============================================
-echo   Rocky Linux {{ $version['version'] }} - Kickstart Auto Install
+echo   Rocky Linux {{ $version['version'] }} - Kickstart Auto Install 
 echo   Template: {{ $displayName }}
 echo ============================================
 echo
 echo Loading kernel and initrd...
-kernel {{ '${server}' }}/{{ $version['id'] }}/images/pxeboot/vmlinuz inst.repo={{ '${server}' }}/{{ $version['id'] }} inst.ks={{ '${server}' }}/ks/base-ks.cfg inst.ks.template={{ $template }} inst.text
+imgfree
+kernel {{ '${server}' }}/{{ $version['id'] }}/images/pxeboot/vmlinuz inst.stage2={{ '${server}' }}/{{ $version['id'] }} inst.repo={{ '${server}' }}/{{ $version['id'] }} inst.ks={{ '${server}' }}/ks/base-ks.cfg inst.ks.template={{ $template }} ip=dhcp inst.text
 initrd {{ '${server}' }}/{{ $version['id'] }}/images/pxeboot/initrd.img
 boot
 
@@ -101,7 +102,8 @@ echo   Rocky Linux {{ $version['version'] }} - Graphical Install
 echo ============================================
 echo
 echo Loading kernel and initrd...
-kernel {{ '${server}' }}/{{ $version['id'] }}/images/pxeboot/vmlinuz inst.repo={{ '${server}' }}/{{ $version['id'] }}
+imgfree
+kernel {{ '${server}' }}/{{ $version['id'] }}/images/pxeboot/vmlinuz inst.stage2={{ '${server}' }}/{{ $version['id'] }} inst.repo={{ '${server}' }}/{{ $version['id'] }} ip=dhcp
 initrd {{ '${server}' }}/{{ $version['id'] }}/images/pxeboot/initrd.img
 boot
 
