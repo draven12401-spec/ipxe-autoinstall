@@ -12,7 +12,7 @@ use App\Mappers\TemplateMapper;
 use App\Dto\TemplateDto;
 use App\Dto\PartitionDto;
 use Illuminate\Support\Facades\DB;
-
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
  * DB Based Template Repository
@@ -27,6 +27,24 @@ class TemplateRepository implements TemplateRepositoryInterface
     public function __construct(
         private readonly TemplateMapper $mapper,
     ) {}
+
+    /* 
+    * 페이지네이션 처리
+    * @param int $perPage
+    * @param int $page
+    * @return LengthAwarePaginator
+    */
+    public function paginate(int $perPage, int $page = 1): LengthAwarePaginator
+    {
+        $paginator = Template::with('partitions')
+            ->orderbyDesc('updated_at')
+            ->paginate($perPage, ['*'], 'page', $page);
+
+        return $paginator->through(
+            fn (Template $template) => $this->mapper->toDto($template)
+        );
+    }
+
 
     /**
      * 저장된 모든 템플릿을 조회.

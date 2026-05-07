@@ -3,6 +3,7 @@
 namespace App\Contracts;
 
 use App\Dto\TemplateDto;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface TemplateRepositoryInterface
 {
@@ -17,9 +18,11 @@ interface TemplateRepositoryInterface
 
     public function delete(string $templateId): bool;
 
+    public function paginate(int $perPage, int $page = 1): LengthAwarePaginator;
+
     /** 
      * Create / Update
-     * @return array{isNew: bool}
+     * @return array {isNew: bool}
      */
     public function save(TemplateDto $templateDto, ?\DateTimeInterface $lastKnownUpdatedAt = null): array;
 

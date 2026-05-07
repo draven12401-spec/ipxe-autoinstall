@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-
 use App\Services\TemplateService;
 use App\Services\DeployService;
 use App\Services\PreviewService;
+use App\Http\Requests\Template\GetTemplateRequest;
 use App\Http\Requests\Template\SaveTemplateRequest;
 use App\Http\Requests\Template\UpdateTemplateRequest;
 use App\Http\Requests\Template\DeployTemplateRequest;
@@ -14,11 +14,11 @@ use App\Http\Resources\Template\TemplateResource;
 use App\Http\Resources\Template\TemplateSaveResponseResource;
 use App\Http\Resources\Template\TemplateUpdateResponseResource;
 use App\Http\Resources\Template\TemplateDeleteResponseResource;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
-
 
 /**
  * Kickstart Template API
@@ -39,6 +39,18 @@ class TemplateController extends Controller
         private DeployService $deployService,
         private PreviewService $previewService,
     ) {}
+
+
+    public function findPage(GetTemplateRequest $request): JsonResponse
+    {
+        /** @var LengthAwarePaginator $paginator */
+        $paginator = $this->templateService->findPage(
+            $request->integer('page'),
+            $request->integer('per_page')
+        );
+
+        return TemplateCollection::fromPaginator($paginator)->response();
+    }
 
     /**
      * 저장된 모든 템플릿을 조회.

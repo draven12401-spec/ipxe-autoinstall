@@ -10,6 +10,7 @@ use App\Repositories\TemplateRepository;
 use App\Exceptions\TemplateNotFoundException;
 use App\Exceptions\TemplateStorageException;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 
 /**
@@ -25,6 +26,23 @@ class TemplateService
     public function __construct(
         private TemplateRepository $repository
     ) {}
+
+    /* 
+    * 페이지네이션 처리
+    * @param int $perPage
+    * @param int $page
+    * @return LengthAwarePaginator
+    */
+    public function findPage(int $page, int $perPage): LengthAwarePaginator
+    {
+        try {
+            return $this->repository->paginate($perPage, $page);
+        } catch (\Throwable $e) {
+            Log::error('Failed to get templates page: ' . $e->getMessage());
+            throw new TemplateStorageException(
+                'Failed to get templates page: ' . $e->getMessage(), 0, $e);
+        }
+    }
 
     /**
      * 저장된 모든 템플릿을 조회

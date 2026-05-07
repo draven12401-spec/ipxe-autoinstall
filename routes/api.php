@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 // Kickstart Template API Group 
 Route::prefix('kickstart')->group(function () {
     Route::get('templates', [TemplateController::class, 'findAll']);
+    Route::get('templates/page', [TemplateController::class, 'findPage']);
     Route::get('templates/{templateId}', [TemplateController::class, 'findById']);
     
     // RESTful 

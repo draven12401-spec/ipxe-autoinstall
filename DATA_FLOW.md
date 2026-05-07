@@ -470,3 +470,29 @@ graph LR
 4. **디스크 필터링**: 가상 디바이스(sr0, loop0), USB 장치, 파티션 제외
 5. **OS/Data 디스크 결정**: 크기 비교 → HCTL 비교 순서로 결정
 
+## iPXE 커널 파라미터 참고 (운영 메모)
+
+`VFS: Unable to mount root fs on unknown-block(0,0)` 장애 분석 시, iPXE `kernel` 라인의 설치 소스/네트워크 파라미터를 먼저 확인합니다.
+
+### 권장 파라미터 의미
+
+- `inst.stage2=${server}/rocky9_3`: Anaconda 설치 런타임 이미지(`images/install.img`) 위치 지정
+- `inst.repo=${server}/rocky9_3`: 패키지 저장소(BaseOS/AppStream) 루트 지정
+- `inst.ks=${server}/ks/base-ks.cfg`: Kickstart 파일 위치 지정
+- `ip=dhcp`: 설치 초기(dracut) 네트워크 인터페이스 활성화
+- `inst.text`: 텍스트 모드 설치
+
+### 권장 예시
+
+```ipxe
+kernel ${server}/rocky9_3/images/pxeboot/vmlinuz inst.stage2=${server}/rocky9_3 inst.repo=${server}/rocky9_3 inst.ks=${server}/ks/base-ks.cfg ip=dhcp inst.text
+initrd ${server}/rocky9_3/images/pxeboot/initrd.img
+boot
+```
+
+### 점검 포인트
+
+- `inst.stage2`/`inst.repo`는 동일한 설치 트리 루트를 가리키는지 확인
+- `/api/ipxe/menu.ipxe` 응답에서 최종 렌더된 `kernel` 라인 값을 직접 검증
+- 설치 소스 URL에서 최소 `images/pxeboot/vmlinuz`, `images/pxeboot/initrd.img`, `images/install.img` 접근 가능 여부 확인
+
