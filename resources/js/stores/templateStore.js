@@ -5,7 +5,17 @@ import { usePartitionStore } from '@/stores/partitionStore'
 
 export const useTemplateStore = defineStore('templates', {
     state: () => ({
-        items: [],
+        items: [], // 현재 페이지 행만 보관
+        pagination: {
+            current_page: 1,
+            last_page: 1,
+            per_page: 5,
+            total: 0,
+            from: null,
+            to: null,
+            links: { first: null, last: null, prev: null, next: null },
+        },
+        activeTemplate: null, // 현재 작업용 상세 DTO (partitionStore, packageStore 등에서 사용)
         currentId: null,
         dirty: false, 
         loading: false,
@@ -24,9 +34,10 @@ export const useTemplateStore = defineStore('templates', {
 
     getters: {
         currentTemplate(state) {
-            return state.items.find(
-                item => item.templateId === state.currentId
-            ) ?? null
+            if (state.activeTemplate?.templateId === state.currentId) {
+                return state.activeTemplate
+            }
+            return state.items.find(item => item.templateId === state.currentId) ?? null
         },
 
         previewForSection: (state) => (sectionKey) => {
@@ -85,22 +96,75 @@ export const useTemplateStore = defineStore('templates', {
             }
         }, // updateLocalTemplate
 
-        async fetchItems() {
+        async fetchItems({ page = 1, perPage = null } = {}) {
+            const prevItems = this.items
+            const prevPagination = { ...this.pagination }
             this.loading = true
             this.error = null
-            try {
-                const result = await fetch(`/api/kickstart/templates`)
-                const json = await result.json()
 
-                const arr = json.data ?? json 
-                this.items = Array.isArray(arr) ? arr : []
-                // this.currentId = this.items.length > 0 ? this.items[0].templateId : null
+            const effectivePerPage = perPage ?? this.pagination.per_page ?? 5
+
+            try {
+                const queryString = new URLSearchParams({
+                    page: String(page),
+                    per_page: String(effectivePerPage),
+                })
+
+                const result = await fetch(`/api/kickstart/templates/page?${queryString}`)
+                const json = await result.json()
+                if (!result.ok) throw new Error (json?.message ?? 'Failed to fetch templates ')
+
+                const rows = Array.isArray(json.data) ? json.data : []
+                const meta = json.meta ?? {}
+                const total = meta.total ?? 0
+
+                // 삭제 등으로 현재 페이지가 비었을 때 마지막 페이지로 한 번 폴백
+                if (
+                    rows.length === 0 &&
+                    total > 0 &&
+                    (meta.last_page ?? 1) >= 1 &&
+                    page !== meta.last_page
+                ) {
+                    await this.fetchItems({
+                        page: meta.last_page,
+                        perPage: meta.per_page ?? effectivePerPage,
+                    })
+                    return
+                }
+                
+                this.items = rows
+                this.pagination = {
+                    current_page: meta.current_page ?? page,
+                    last_page: meta.last_page ?? 1,
+                    per_page: meta.per_page ?? effectivePerPage, 
+                    total,
+                    from: meta.from ?? null, 
+                    to: meta.to ?? null, 
+                    links: json.links ?? { first: null, last: null, prev: null, next: null },
+                }
             } catch (e) {
                 this.error = e?.message ?? String(e)
+                this.items = prevItems
+                this.pagination = prevPagination
             } finally {
                 this.loading = false // fetchItems Finished 
             }
         }, // fetchItems
+
+        async fetchTemplateById(templateId) {
+            if (!templateId) {
+                this.activeTemplate = null
+                return null 
+            }
+
+            const result = await fetch(`/api/kickstart/templates/${encodeURIComponent(templateId)}`)
+            const json = await result.json()
+            if (!result.ok) throw new Error(json?.message ?? '템플릿을 불러오지 못했습니다.')
+
+            const data = json.data ?? json
+            this.activeTemplate = data.template ?? data
+            return this.activeTemplate
+        },
 
         /** @param {string} [sectionKey] - PreviewCodeService와 동일: 'all' | 'partition' | 'network' | 'packages'. 생략 시 previewSection 사용 */
         async fetchPreview(templateId = this.currentId, sectionKey = this.previewSection) {
@@ -162,9 +226,12 @@ export const useTemplateStore = defineStore('templates', {
                 }
 
                 const template = data.template ?? data
-                this.items.push(template)
                 this.setCurrentId(template.templateId)
-                await this.fetchPreview(template.templateId)
+                await this.fetchItems({
+                    page: 1,
+                    perPage: this.pagination.per_page ?? 5,
+                })
+                await this.selectTemplate(template.templateId)
 
                 return template
             } catch (e) {
@@ -177,11 +244,18 @@ export const useTemplateStore = defineStore('templates', {
 
         async selectTemplate(templateId) {
             this.setCurrentId(templateId) 
+            await this.fetchTemplateById(templateId)
             await this.fetchPreview(templateId)
         }, // async selectTemplate
 
         async updateTemplate(templateId = this.currentId) {
-            const template = this.items.find(item => item.templateId === templateId)
+            const id = templateId
+            let template = this.activeTemplate?.templateId === id
+                ? this.activeTemplate
+                : null
+            if (!template) {
+                template = await this.fetchTemplateById(id)
+            }
             if (!template) throw new Error('Template not found')
 
             // Composable을 사용하여 모든 관련 store 데이터 병합
@@ -207,14 +281,20 @@ export const useTemplateStore = defineStore('templates', {
                 const response = await result.json()
                 // 백엔드 TemplateUpdateResponseResource는 { success, message, template } 반환
                 const updatedTemplate = response.template ?? response.data ?? response
-                const index = this.items.findIndex(item => item.templateId === templateId)
-                this.items[index] = updatedTemplate
+                this.activeTemplate = updatedTemplate
+
+                await this.fetchItems({
+                    page: this.pagination.current_page ?? 1,
+                    perPage: this.pagination.per_page ?? 5,
+                })
+                await this.fetchTemplateById(id)
+
                 this.dirty = false
                 clearAllDirtyFlags()
 
                 // 현재 선택된 템플릿이면 partitionStore도 서버가 반환한 partitions로 동기화
                 const partitionStore = usePartitionStore()
-                if (partitionStore.templateId === templateId) {
+                if (partitionStore.templateId === id) {
                     partitionStore.loadFromTemplate(updatedTemplate)
                 }
 
@@ -228,7 +308,9 @@ export const useTemplateStore = defineStore('templates', {
         }, // async updateTemplate
 
         async deleteTemplate(templateId = this.currentId) {
-            const template = this.items.find(item => item.templateId === templateId)
+            const template = this.activeTemplate?.templateId === templateId
+                ? this.activeTemplate
+                : (this.items.find(item => item.templateId === templateId) ?? null)
             if (!template) throw new Error('Template not found')
 
             const name = template.name ?? template.templateId
@@ -247,12 +329,21 @@ export const useTemplateStore = defineStore('templates', {
                     throw new Error(msg)
                 }
 
-                const index = this.items.findIndex(item => item.templateId === templateId)
-                if (index !== -1) this.items.splice(index, 1)
+                const requestedPage = this.pagination.current_page ?? 1
+                await this.fetchItems({
+                    page: requestedPage,
+                    perPage: this.pagination.per_page ?? 5,
+                })
 
                 if (this.currentId === templateId) {
-                    this.currentId = this.items.length > 0 ? this.items[0].templateId : null
+                    const nextTemplateId = this.items[0]?.templateId ?? null
+                    this.currentId = nextTemplateId
+                    this.activeTemplate = null
                     this.preview.templateId = null
+
+                    if (nextTemplateId) {
+                        await this.selectTemplate(nextTemplateId)
+                    }
                 }
 
                 return json
@@ -263,5 +354,17 @@ export const useTemplateStore = defineStore('templates', {
                 this.loading = false
             }
         }, // async deleteTemplate
+
+        async bootstrapKickstart({ page = 1, perPage = null } = {}) {
+            await this.fetchItems({ page, perPage })
+            const firstTemplateId = this.items[0]?.templateId
+            if (firstTemplateId) {
+                await this.selectTemplate(firstTemplateId)
+            } else {
+                this.currentId = null
+                this.activeTemplate = null
+                this.preview.templateId = null
+            }
+        }, // async bootstrapKickstart
     }, // actions
 })
