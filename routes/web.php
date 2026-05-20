@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,31 +14,20 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// Kakao OAuth (공개)
+Route::get('/auth/kakao/redirect', [AuthController::class, 'kakaoRedirect'])->name('auth.kakao.redirect');
+Route::get('/auth/kakao/callback', [AuthController::class, 'kakaoCallback'])->name('auth.kakao.callback');
 
-Route::get('/{any}', function () {
-    return view('app');
-})->where('any', '.*');
+Route::get('/login', function () {
+    return redirect()->route('auth.kakao.redirect');
+})->name('login');
 
-// ============================================
-// Auto Install Manager 웹 라우트
-// ============================================
+// 인증 필요 — 모든 페이지는 Vue SPA(app.blade.php)로 통일
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/current-user', [AuthController::class, 'currentUser'])->name('current-user');
 
-// 메인 메뉴 (KickStart / AutoInstall 선택)
-Route::get('/', function () {
-    return view('main-menu');
-});
-
-// KickStart 그룹
-Route::prefix('kickstart')->group(function () {
-    // KickStart 메인 메뉴 (4개 항목 선택)
-    Route::get('/', function () {
-        return view('kickstart');
-    });
-    
-    // KickStart 파티션 관리 그룹
-    Route::prefix('partition')->group(function () {
-        Route::get('/', function () {
-            return view('kickstart.partition');
-        });
-    });
+    Route::get('/{any?}', function () {
+        return view('app');
+    })->where('any', '.*')->name('spa');
 });

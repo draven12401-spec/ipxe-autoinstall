@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
  * 
  * PartitionDto 배열로부터 Kickstart partition 설정 코드를 생성합니다.
  * 
- * @see resources/js/ks-partition.js의 createKickstartCode() 로직 참고
+ * @see resources/js/features/kickstart/partition 및 PreviewService 파티션 코드 생성 로직
  */
 class DeployKickstartCodeBuilderService
 {

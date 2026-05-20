@@ -5,9 +5,7 @@ import vue from '@vitejs/plugin-vue';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 
-                    'resources/js/app.js',
-                    'resources/js/ks-partition.js'],
+            input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
             detectTls: false, // HTTPS 감지 비활성화
         }),
